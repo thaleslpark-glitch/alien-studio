@@ -1,0 +1,12 @@
+index.antes-entrega.html
+exemplo-exportado.html
+gosto.json
+ponte-chatgpt/kit-visualizer.zip
+ponte-chatgpt/respostas/
+ponte-chatgpt/partes/
+ponte-chatgpt/entrega/
+fontes/*
+!fontes/.gitkeep
+presets/*
+!presets/.gitkeep
+__pycache__/

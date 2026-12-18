@@ -1,0 +1,45 @@
+Você vai criar os visuais do meu estúdio de vídeo de música. Tudo de que você precisa está em D:\_lendas\visualizers; leia e escreva lá, sem me pedir nada. Você NÃO precisa das outras frentes nem de outros arquivos.
+
+PASTA DO PROJETO: D:\_lendas\visualizers (cópia preparada para você; leia e grave só aí)
+
+LEIA PRIMEIRO, nesta ordem:
+1. CONTRATO.md: as regras do formato. Siga à risca.
+2. cenas\mandala-exemplo.glsl e cenas\glitch-exemplo.glsl: exemplos do formato. A qualidade dos seus tem que ser MUITO maior.
+3. transicoes\transicoes-que-ja-existem.glsl: transições que já existem (não repita os ids).
+4. gosto.json, se existir: o que eu marquei 👍/👎 no estúdio. Faça mais do que eu gostei e evite o resto.
+5. index.html, só se precisar entender o motor (procure "cenaPrelude", "transPrelude" e "createDirector"). NÃO edite esse arquivo.
+
+O QUE EU QUERO: visualizações psicodélicas EXTREMAMENTE exageradas, do nível de um VJ de festival de psytrance:
+- cores saturadas, degradês que mudam de tom o tempo todo;
+- formas psicodélicas em camadas e brilhos;
+- fades, explosões no drop (uDrop), ondas de choque no kick e rastros fluidos (anterior(p));
+- tudo ocupando a tela inteira, nada parado no centro.
+Os visuais atuais são fracos; quero um salto enorme.
+
+ESCREVA OS ARQUIVOS EM: D:\_lendas\visualizers\entrega\ (a pasta já existe)
+1. entrega\cenas\: 40 cenas, um .glsl cada, com @nome, @estilo, @energia e @combina:
+   - mandala: 12 (o estilo principal; muita variedade: lótus, fogo, cristal, olho, fractal, respirando, camadas girando em sentidos opostos);
+   - tunel: 4;
+   - fluido: 4;
+   - fractal: 4;
+   - explosao: 4;
+   - geometrico: 3;
+   - organico: 3 (cogumelos, olhos, mariposas, água-viva, bioluminescência);
+   - glitch: 6 (bem mais dinâmicos e variados que o exemplo, em toda a tela);
+   - imagem: 2 (usam imagem(p)).
+2. entrega\transicoes\: 10 transições novas e fluidas (portal, tinta caindo, caleidoscópio que se abre, explosão de luz, pixels que se reorganizam, torção, chuva de glitch etc.).
+3. entrega\combos.json: pelo menos 40 pares recomendados (de → para + transição + porquê) e 6 sequências completas (intro → build → drop → break).
+4. entrega\PARA-O-CLAUDE.md: a mensagem para o Claude integrar. Coloque:
+   - uma linha por cena e por transição (o que é);
+   - as 3 cenas de que você mais se orgulha;
+   - qualquer coisa que o motor precise ganhar (um uniform novo, uma função, um efeito de pós-processamento), com o porquê e um exemplo de código;
+   - o que você não conseguiu testar.
+
+REGRAS:
+- Leve para um Ryzen com Radeon Vega 8 (limites na regra 5 do contrato).
+- GLSL ES 1.00 / WebGL1 (regra 6). Revise cada arquivo antes de salvar: um erro de compilação tira a cena do ar.
+- Se puder, compile cada shader para conferir (por exemplo, com glslangValidator ou um navegador headless), juntando o cabeçalho do index.html (script id="cenaPrelude") + a sua cena + main(){ gl_FragColor=vec4(cena((gl_FragCoord.xy*2.0-uRes)/uRes.y,uTime),1.0); }.
+- Não mexa em nada fora da pasta entrega\.
+
+NO FIM, me responda só com isto, pronto para eu copiar e colar no Claude:
+"Claude: o ChatGPT terminou a entrega do visualizer em D:\_lendas\visualizers\entrega. Leia o PARA-O-CLAUDE.md, integre as cenas, as transições e o combos.json no estúdio, conserte o que não compilar, implemente os pedidos do motor e me mostre o resultado."

@@ -1,0 +1,240 @@
+Vou te passar TUDO nesta mensagem; você não precisa abrir nenhum arquivo nem pasta. Responda só com código, no formato pedido no fim.
+
+Você vai criar os visuais do meu estúdio de vídeo de música (um app em WebGL1). Cada visual é uma "cena" GLSL num arquivo solto; o estúdio carrega sozinho. Abaixo estão o contrato, os exemplos e as transições que já existem.
+
+O QUE EU QUERO: visualizações psicodélicas EXTREMAMENTE exageradas, do nível de um VJ de festival de psytrance:
+- cores saturadas, degradês que mudam de tom o tempo todo;
+- formas psicodélicas em camadas e brilhos;
+- fades, explosões no drop (uDrop), ondas de choque no kick e rastros fluidos (anterior(p));
+- tudo ocupando a tela inteira, nada parado no centro.
+Os visuais atuais são fracos; quero um salto enorme.
+
+=================== CONTRATO ===================
+# Contrato v1 · cenas e transições do alien·studio
+
+O alien·studio (`index.html`) é um editor de vídeo de música em WebGL1. Ele já faz:
+- a análise do som (BPM, partes intro/build/drop/break, kick e bandas);
+- a linha do tempo e a exportação MP4/WebM/HTML;
+- o modo ao vivo.
+
+**Os visuais vêm de arquivos GLSL soltos**, um por cena, que o estúdio carrega sozinho das pastas `cenas/` e `transicoes/`. Você só escreve esses arquivos. O Claude integra e testa.
+
+## 1. Arquivo de cena: `cenas/<id>.glsl`
+
+```glsl
+// @nome Mandala de fogo líquido     ← nome que aparece na galeria (português)
+// @estilo mandala                   ← um dos estilos da seção 4
+// @energia 4                        ← 1 calma … 5 explosiva (as de 4 e 5 vão para os drops)
+// @combina tunel, fluido, explosao  ← estilos ou ids de cenas que ficam bem DEPOIS desta
+// @autor ChatGPT
+vec3 cena(vec2 p, float t){
+  // p: coordenada centrada; y vai de -1 a 1 e x de -aspecto a +aspecto (a tela toda, inclusive 9:16)
+  // t: segundos (o mesmo que uTime)
+  return vec3(...);   // cor final RGB, 0..1 (o estúdio faz clamp)
+}
+```
+
+- Escreva **só funções e constantes**. Não declare `precision`, `uniform` nem `main`: o estúdio monta isso.
+- Pode criar funções auxiliares, com nomes únicos por arquivo.
+- O `id` é o nome do arquivo, sem `.glsl`, em minúsculas e sem acento (`mandala-fogo-liquido`).
+
+### O que a cena recebe (já declarado)
+
+| Nome | O que é |
+|---|---|
+| `uRes` | tamanho da tela em pixels |
+| `uTime` | segundos desde o início |
+| `uPhase` | relógio que acelera quando o grave está forte: use para girar e avançar |
+| `uBeat`, `uBar` | fase da batida e do compasso, 0..1 (0 = em cima da batida) |
+| `uKick` | 1 no bumbo, cai rápido |
+| `uBass`, `uMid`, `uPres`, `uAir` | grave, médio, presença e agudo, 0..1 suavizados |
+| `uEnergy` | energia geral, 0..1 |
+| `uSec`, `uSecT` | parte da música (0 intro, 1 build, 2 drop, 3 break) e segundos desde que ela começou |
+| `uDrop` | 1 no instante em que o drop entra, cai para 0 em ~2 s: **explosões aqui** |
+| `uHue` | deslocamento de tom do usuário, 0..1 (já entra em `cosPal` e `psyPal`) |
+| `uSeed` | número diferente a cada cena: varie gomos, formas e cores com ele |
+| `uIntensity` | quanto o usuário quer de reação (~0,3 a 1,8): multiplique os movimentos do som por ele |
+| `uPrev` / `anterior(p)` | o quadro anterior: rastros, feedback, datamosh, zoom infinito |
+| `uTex` / `imagem(p)`, `uHasTex` | imagem da pasta `fontes/` (estilo `imagem`), com `uHasTex` = 1 se existir |
+
+### Funções prontas
+
+- **Ruído e aleatório:** `hash(vec2)`, `hash1(float)`, `noise(vec2)`, `fbm(vec2)` (5 oitavas).
+- **Geometria:** `rot(a)` (mat2), `kale(p, n)` (caleidoscópio de n gomos), `toPolar(p)`, `glow(d, k)` = exp(-|d|·k).
+- **Cor:** `hsv(h, s, v)`, `cosPal(t, a, b, c, d)` (degradê de Inigo Quilez, com `uHue`), `psyPal(t)` (arco-íris psicodélico).
+- **Constantes:** `TAU`, `PI`.
+
+## 2. Arquivo de transição: `transicoes/<id>.glsl`
+
+Pode ter várias transições no mesmo arquivo; cada uma começa com `// @id`:
+
+```glsl
+// @id portal-de-luz
+// @nome Portal de luz
+vec3 transicao(vec2 uv, float k){   // uv 0..1 na tela; k vai de 0 a 1 com curva suave
+  return mix(de(uv), para(uv), k);  // de() = cena que sai · para() = cena que entra
+}
+```
+
+- Também recebem `uRes`, `uTime`, `uKick`, `uBass`, `uSeed`, `hash`, `noise` e `rot`.
+- A transição dura ~1 compasso (0,8 a 2,4 s), e **as duas cenas continuam se mexendo** durante ela.
+- **Regra:** em `k=0` a tela é 100% `de(uv)`, e em `k=1` é 100% `para(uv)`.
+- **Já existem:** `dissolver`, `zoom`, `espiral` e `derreter`. Não repita esses ids.
+
+## 3. Recomendações: `combos.json`
+
+```json
+{ "pares": [ {"de":"mandala-fogo-liquido","para":"tunel-cristal","transicao":"portal-de-luz","porque":"o centro da mandala vira a boca do túnel"} ],
+  "sequencias": [ {"nome":"Jornada da mandala","cenas":["...","..."],"transicoes":["...","..."],"partes":"intro→build→drop→break"} ] }
+```
+
+O estúdio dá peso maior a esses pares quando sorteia as cenas. Os 👍/👎 do Thales ficam em `gosto.json` (pares de nomes e notas): **leia antes** e faça mais do que ele marcou 👍.
+
+## 4. Estilos (`@estilo`)
+
+| Estilo | Para que serve |
+|---|---|
+| `mandala` | **O padrão e o mais importante.** Simetria radial, pétalas, anéis, camadas girando em sentidos opostos. |
+| `tunel` | mergulho infinito, anéis vindo na direção da câmera, vórtice |
+| `fluido` | tinta, óleo, plasma, domain warping, ferrofluido |
+| `fractal` | Julia, Mandelbox 2D, Kaleidoscopic IFS, zoom infinito |
+| `explosao` | partículas, supernovas, ondas de choque, fogos (vivem de `uKick` e `uDrop`) |
+| `geometrico` | geometria sagrada, flor da vida, metatron, grades que dobram |
+| `organico` | cogumelos, olhos, flores, células, mariposas, água-viva (o universo da arte: bioluminescência) |
+| `glitch` | datamosh, pixel sort, RGB separado, blocos e faixas. **A tela toda, não só o meio.** |
+| `imagem` | transforma a imagem de `fontes/` com `imagem(p)`: derreter, caleidoscopiar, glitchar |
+
+## 5. Regras de qualidade
+
+1. **Exagerado:** cores saturadas, degradês que mudam de tom o tempo todo, brilho (glow), camadas, profundidade.
+2. **Vivo com o som:**
+   - kick = soco ou onda de choque;
+   - grave = respiração ou zoom;
+   - médio = detalhe ou rotação;
+   - agudo = faíscas ou cintilância;
+   - `uDrop` = explosão de cor e luz;
+   - `uSec` muda o caráter: intro contida, build crescendo, drop no máximo, break flutuando.
+3. **Tela inteira:** nada de uma forma pequena parada no centro. Use bordas, cantos, movimento lateral, `uSeed` para variar a composição.
+4. **Fluido:** use `anterior(p)` para rastros e feedback. Evite piscar duro, a não ser no drop.
+5. **Leve:** o PC do Thales tem vídeo integrado (Radeon Vega 8). Por pixel:
+   - no máximo ~64 voltas de laço somando tudo;
+   - `fbm` no máximo 2 vezes;
+   - nada de raymarching 3D pesado.
+6. **WebGL1 / GLSL ES 1.00:**
+   - laços `for` com limite constante;
+   - sem `texture()` (use `texture2D`);
+   - sem `int` dividido por `float` sem conversão;
+   - sem arrays dinâmicos;
+   - floats sempre com ponto (`1.0`, nunca `1`).
+7. Cada arquivo funciona sozinho e não depende de outro.
+
+Os exemplos `cenas/mandala-exemplo.glsl` e `cenas/glitch-exemplo.glsl` mostram o formato. A qualidade de vocês tem que ser **muito** maior.
+
+=================== EXEMPLO 1: cenas/mandala-exemplo.glsl ===================
+// @nome Mandala de lótus (exemplo)
+// @estilo mandala
+// @energia 3
+// @combina tunel, fluido, geometrico
+// @autor Claude (exemplo do contrato: o ChatGPT faz as definitivas)
+// Mandala em camadas: pétalas que respiram com o grave, anéis que explodem no kick,
+// cores em degradê que giram com o tempo e um rastro do quadro anterior que deixa tudo fluido.
+vec3 cena(vec2 p, float t){
+  float n = 8.0 + 4.0*floor(hash1(uSeed)*3.0);          // 8, 12 ou 16 gomos (muda a cada cena)
+  vec2 q = p * rot(uPhase*0.08);
+  q *= 1.0 - 0.18*uKick*uIntensity;                       // "soco" no centro a cada bumbo
+  vec2 k = kale(q, n);
+  float r = length(q), a = atan(k.y, k.x);
+  // pétalas
+  float pet = abs(sin(a*n*0.5 + r*6.0 - uPhase*1.2));
+  float ring = abs(sin(r*18.0 - uPhase*3.0 - uBass*4.0));
+  float lotus = smoothstep(0.5, 0.0, abs(k.x - 0.35 - 0.12*sin(k.y*n + uPhase))) ;
+  float d = min(pet, ring);
+  vec3 col = psyPal(r*0.8 - uPhase*0.05 + 0.15*pet) * glow(d, 6.0 + 10.0*(1.0-uMid));
+  col += psyPal(0.5 + a*0.3 + uTime*0.03) * lotus * (0.35 + 0.8*uBass);
+  // anéis de choque no kick e explosão no drop
+  float shock = glow(r - (1.0 - uBeat)*1.6, 18.0) * uKick;
+  col += vec3(1.0, 0.85, 0.6) * shock * 0.9;
+  col += psyPal(r - uTime*0.2) * glow(r - uDrop*2.2, 5.0) * uDrop * 2.0;
+  // brilho do centro
+  col += psyPal(uTime*0.05) * glow(r, 7.0) * (0.4 + uAir);
+  // rastro: mistura com o quadro anterior girado e ampliado de leve
+  vec3 prev = anterior(p * rot(0.01 + 0.02*uBass) * (0.985 - 0.01*uKick));
+  col = max(col, prev * (0.82 + 0.1*uEnergy));
+  return col * (0.6 + 0.6*uEnergy);
+}
+
+=================== EXEMPLO 2: cenas/glitch-exemplo.glsl ===================
+// @nome Sinal quebrado (exemplo)
+// @estilo glitch
+// @energia 4
+// @combina explosao, geometrico
+// @autor Claude (exemplo do contrato: o ChatGPT faz as definitivas)
+// Glitch que ocupa a tela toda (não só o meio): faixas horizontais que deslizam no kick,
+// blocos que "quebram" em lugares aleatórios a cada batida, RGB separado e quadro anterior arrastado.
+vec3 cena(vec2 p, float t){
+  float beatId = floor(uTime / max(0.2, 60.0/140.0));
+  float band = floor((p.y + 1.0) * (6.0 + 18.0*uMid));
+  float shift = (hash(vec2(band, beatId)) - 0.5) * 1.2 * uKick * uIntensity;
+  vec2 q = p + vec2(shift, 0.0);
+  // blocos que se deslocam em qualquer lugar da tela
+  vec2 cell = floor(q * vec2(6.0, 4.0) + hash1(beatId) * 7.0);
+  float h = hash(cell + beatId);
+  if (h > 0.82 - 0.3*uBass) q += (vec2(hash(cell*1.7), hash(cell*2.3)) - 0.5) * 0.6;
+  // padrão de base: grade que corre + ondas
+  float g = abs(sin(q.x*14.0 + uPhase*2.0)) * abs(sin(q.y*9.0 - uPhase));
+  vec3 base = mix(vec3(0.02), hsv(0.95 + uHue, 0.9, 1.0), smoothstep(0.92, 1.0, g));
+  base += vec3(0.9) * step(0.985, hash(floor(q*vec2(80.0, 3.0)) + uTime)) * uAir;   // faíscas
+  // RGB separado lendo o quadro anterior
+  float s = 0.015 + 0.05*uKick;
+  vec3 prev = vec3(anterior(q + vec2(s, 0.0)).r, anterior(q).g, anterior(q - vec2(s, 0.0)).b);
+  vec3 col = max(base, prev * 0.9);
+  // linhas de TV e chuvisco
+  col *= 0.85 + 0.15*sin(gl_FragCoord.y*1.5);
+  col += (hash(p*uTime) - 0.5) * 0.12 * uAir;
+  col += vec3(1.0) * uDrop * step(0.5, hash(vec2(band, uTime)));
+  return col;
+}
+
+=================== TRANSIÇÕES QUE JÁ EXISTEM (não repita estes ids) ===================
+// Transições que já vêm no estúdio (exemplos do formato). Não repita estes ids.
+// @id dissolver
+// @nome Dissolver em fumaça
+vec3 transicao(vec2 uv,float k){ float n=noise(uv*6.0+uTime*0.3)*0.6+noise(uv*17.0)*0.4; float m=smoothstep(k*1.3-0.3,k*1.3,n); return mix(para(uv),de(uv),m); }
+// @id zoom
+// @nome Mergulho (zoom)
+vec3 transicao(vec2 uv,float k){ vec2 c=uv-0.5; float e=k*k*(3.0-2.0*k); vec3 a=vec3(0),b=vec3(0);
+  for(int i=0;i<8;i++){ float f=float(i)/8.0; a+=de(0.5+c*(1.0-e*0.6*f)); b+=para(0.5+c*(1.0+(1.0-e)*0.8*f)); }
+  return mix(a/8.0,b/8.0,e); }
+// @id espiral
+// @nome Espiral
+vec3 transicao(vec2 uv,float k){ vec2 c=(uv-0.5)*vec2(uRes.x/uRes.y,1.0); float a=atan(c.y,c.x)/TAU+0.5,r=length(c);
+  float m=smoothstep(0.0,0.08,fract(a+r*1.5)-1.0+k*1.25); return mix(de(uv),para(uv),clamp(m+step(0.98,k),0.0,1.0)); }
+// @id derreter
+// @nome Derreter
+vec3 transicao(vec2 uv,float k){ float off=noise(vec2(uv.x*9.0,0.0))*0.5+0.5; float y=uv.y+k*(1.0+off)*1.2;
+  vec3 a=y>1.0?para(uv):de(vec2(uv.x,uv.y+k*off*0.6)); return mix(a,para(uv),smoothstep(0.75,1.0,k)); }
+
+=================== O QUE ENTREGAR ===================
+1. 40 cenas, com @nome, @estilo, @energia e @combina:
+   - mandala: 12 (o estilo principal; muita variedade: lótus, fogo, cristal, olho, fractal, respirando, camadas girando em sentidos opostos);
+   - tunel: 4;
+   - fluido: 4;
+   - fractal: 4;
+   - explosao: 4;
+   - geometrico: 3;
+   - organico: 3 (cogumelos, olhos, mariposas, água-viva, bioluminescência);
+   - glitch: 6 (bem mais dinâmicos e variados que o exemplo, em toda a tela);
+   - imagem: 2 (usam imagem(p)).
+2. 10 transições novas e fluidas (portal, tinta caindo, caleidoscópio que se abre, explosão de luz, pixels que se reorganizam, torção, chuva de glitch etc.).
+3. combos.json: pelo menos 40 pares recomendados e 6 sequências completas (intro → build → drop → break).
+4. PARA-O-CLAUDE.md:
+   - uma linha por cena e por transição;
+   - as 3 cenas de que você mais se orgulha;
+   - o que o motor precisaria ganhar (uniform novo, função, pós-processamento), com exemplo.
+
+REGRAS: leve para Radeon Vega 8 (regra 5) e GLSL ES 1.00 / WebGL1 (regra 6). Revise cada cena antes de mandar: um erro de compilação tira a cena do ar.
+
+FORMATO DA RESPOSTA (importante):
+- Cada arquivo num bloco de código separado. A PRIMEIRA linha do bloco é o caminho, assim: // arquivo: cenas/mandala-lotus-de-fogo.glsl (ou transicoes/portal.glsl, combos.json, PARA-O-CLAUDE.md).
+- É muita coisa, então divida em partes: resposta 1 = as 12 mandalas; resposta 2 = tunel, fluido, fractal e explosao; resposta 3 = geometrico, organico, glitch e imagem; resposta 4 = transições, combos.json e PARA-O-CLAUDE.md.
+- No fim de cada parte escreva só "PARTE X DE 4 · digite continua". Comece já pela parte 1.
