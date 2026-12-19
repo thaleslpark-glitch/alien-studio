@@ -57,7 +57,7 @@ addEventListener('pointerdown', () => { if (SOM.ctx && SOM.ctx.state === 'suspen
 
 // ---------------------------------------------------------------- visual
 const V = {
-  D: null, dir: null, eng: null, t0: 0, t: 0, last: -1, escala: 0.7, lento: 0, bpm: 128, prox: null, trocas: 0,
+  D: null, dir: null, eng: null, t0: 0, t: 0, last: -1, escala: 0.7, fps: {}, bpm: 128, prox: null, trocas: 0,
   pico: [1e-4, 1e-4, 1e-4, 1e-4, 1e-4], y: [0, 0, 0, 0, 0], grave: [0, 0, 0], fm: 0.02, fv: 0.0004, kickT: -9, kicks: [],
   comp: -1, sec: 0, cand: 0, candN: 0, teveDrop: false, cenaComp: 0, cheios: [], agudos: []
 };
@@ -185,9 +185,8 @@ function quadro(agora) {
   const real = (agora - ultimo) / 1000, dt = Math.min(0.2, real); ultimo = agora; V.t = Math.max(0, (agora - V.t0) / 1000);
   if (V.t > MAX - 5) { const S = V.D.scenes; novoRelogio(S[S.length - 1].preset); return; }
   medeSom(V.t, dt);
-  if (real < 1) {   // PC lento: baixa a resolução sozinho (real >= 1 é só a janela que estava escondida)
-    if (dt > 1 / 26) V.lento += dt; else V.lento = Math.max(0, V.lento - dt * 0.5);
-    if (V.lento > 1.5 && V.escala > 0.3) { V.escala = +(V.escala - 0.1).toFixed(2); V.lento = 0; }
+  if (real < 1) {   // PC lento: baixa a resolução sozinho e sobe quando sobra folga (real >= 1 é só a janela que estava escondida)
+    V.escala = ajustaEscala(V.fps, V.escala, dt, 0.3, 1);
   }
   V.eng.setSize(innerWidth * V.escala, innerHeight * V.escala);
   V.eng.render(V.dir.state(V.t, { pool: [] }));

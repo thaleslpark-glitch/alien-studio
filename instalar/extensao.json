@@ -1,0 +1,18 @@
+{
+ "versao": "1.1.0",
+ "arquivos": [
+  "aviso.js",
+  "controle.js",
+  "dados.json",
+  "fundo.js",
+  "icones/128.png",
+  "icones/16.png",
+  "icones/32.png",
+  "icones/48.png",
+  "manifest.json",
+  "motor.js",
+  "slim.css",
+  "slim.html",
+  "slim.js"
+ ]
+}

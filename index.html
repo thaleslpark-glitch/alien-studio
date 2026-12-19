@@ -671,6 +671,14 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec3 c=texture2D(uTex,uv).rgb;
      ====================================================================== -->
 <script id="engine">
 "use strict";
+// Resolução automática: engasgou, baixa; 8 s de folga, sobe um degrau. Se engasgar logo depois de subir, espera 1 min para tentar de novo.
+function ajustaEscala(Q,esc,dt,min,max){
+  if(dt>1)return esc;  // janela escondida não conta como engasgo
+  Q.subiu=(Q.subiu||0)+dt;Q.espera=Math.max(0,(Q.espera||0)-dt);
+  if(dt>1/26){Q.lento=(Q.lento||0)+dt;Q.folga=0;}else{Q.lento=Math.max(0,(Q.lento||0)-dt*0.5);Q.folga=dt<1/45?(Q.folga||0)+dt:Math.max(0,(Q.folga||0)-dt);}
+  if(Q.lento>1.5&&esc>min){Q.lento=0;if(Q.degrau&&Q.subiu<10)Q.espera=60;Q.degrau=0;return Math.max(min,+(esc-0.1).toFixed(2));}
+  if(Q.folga>8&&!Q.espera&&esc<max){Q.folga=0;Q.subiu=0;Q.degrau=1;return Math.min(max,+(esc+0.1).toFixed(2));}
+  return esc;}
 var PRESETS=[
  {name:'Rosto topográfico',fam:'Psicodélico',src:'rosto',pal:0,fx:{feedback:[0.55,'none',0],fbZoom:[0.006,'bass',0.02],warp:[0.0,'mid',0.01]},breakFx:{kale:6}},
  {name:'Espelho infinito',fam:'Psicodélico',src:'rosto',pal:1,strong:1,fx:{kale:[2,'none',0],feedback:[0.8,'none',0],fbZoom:[0.02,'bass',0.03],fbRot:[0.0,'kick',0.03]}},
@@ -1082,17 +1090,17 @@ function setPlayIcon(){$('#bPlay').innerHTML=UI.playing?ICON.pause:ICON.play;}
 setPlayIcon();
 
 function renderAt(t,c2,w,h,scale){eng.setSize(w*scale,h*scale);const fs=P.dir.state(t,{pool});eng.render(fs);composeFrame(c2,glc,w,h,P.live?t-LIVE.textT0:t,P.D);return fs;}
-let lastFrame=performance.now(),lowT=0,fpsN=0,fpsT=performance.now(),lastPausedDraw=0,lastSecShown=-1;
+const QA={};let lastFrame=performance.now(),fpsN=0,fpsT=performance.now(),lastPausedDraw=0,lastSecShown=-1;
 function loop(now){requestAnimationFrame(loop);if(!P||EX.busy||UI.thumbing)return;
   const dt=(now-lastFrame)/1000;lastFrame=now;
   if(P.live){if(now-LIVE.t0>3590e3&&!LIVE.rec){newLiveProject();LIVE.textT0=-99;}UI.t=(now-LIVE.t0)/1000;liveTick(UI.t,Math.min(0.2,dt));
-    if(!UI.pq){if(dt>1/26)lowT+=dt;else lowT=Math.max(0,lowT-dt*0.5);if(lowT>1.5&&UI.autoScale>(LIVE.rec?0.45:0.3)){UI.autoScale=+(UI.autoScale-0.1).toFixed(2);lowT=0;}}
+    if(!UI.pq)UI.autoScale=ajustaEscala(QA,UI.autoScale,dt,LIVE.rec?0.45:0.3,0.9);
     const fs=renderAt(UI.t,vctx,view.width,view.height,UI.pq||UI.autoScale);$('#tNow').textContent=fmtT(LIVE.rec?(now-LIVE.recT0)/1000:UI.t);
     if(fs.sec!==lastSecShown){lastSecShown=fs.sec;const b=$('#secBadge');b.textContent=SECS[fs.sec];b.style.background=SEC_COLORS[fs.sec];}
     fpsN++;if(now-fpsT>600){$('#fpsStat').textContent=`${Math.round(fpsN*1000/(now-fpsT))} fps · prévia ${Math.round((UI.pq||UI.autoScale)*100)}%`;fpsN=0;fpsT=now;}
     return;}
   if(UI.playing){UI.t=actx.currentTime-UI.startCtx+UI.startOff;if(UI.t>=P.D.dur){pause();UI.t=P.D.dur;}
-    if(!UI.pq){if(dt>1/26)lowT+=dt;else lowT=Math.max(0,lowT-dt*0.5);if(lowT>1.5&&UI.autoScale>0.3){UI.autoScale=+(UI.autoScale-0.1).toFixed(2);lowT=0;}}}
+    if(!UI.pq)UI.autoScale=ajustaEscala(QA,UI.autoScale,dt,0.3,0.9);}
   else{if(now-lastPausedDraw<70)return;lastPausedDraw=now;}
   const fs=renderAt(UI.t,vctx,view.width,view.height,UI.pq||UI.autoScale);
   $('#tNow').textContent=fmtT(UI.t);
@@ -1777,12 +1785,12 @@ function renderStyles(){const sel=$('#style'),cur=sel.value,est=[...new Set(PRES
   [...sel.querySelectorAll('.cst')].forEach(o=>o.remove());if(!est.length)return;
   const g=document.createElement('optgroup');g.label='Estilos de cena';g.className='cst';est.sort((a,b)=>a==='mandala'?-1:b==='mandala'?1:0).forEach(e=>{const o=document.createElement('option');o.value=e;o.textContent=ESTILOS[e]||e;g.appendChild(o);});
   sel.insertBefore(g,sel.firstChild);sel.value=P?P.D.settings.style:(est.includes('mandala')?'mandala':cur);if(!sel.value)sel.value=cur;}
-async function loadCenas(L){const bad=[];let n=0,t=0;
-  for(const f of L.cenas||[]){try{const code=await (await fetch('cenas/'+encodeURIComponent(f),{cache:'no-store'})).text(),c=addCena(f.replace(/\.(glsl|frag|txt)$/i,''),code);
+async function loadCenas(L){const bad=[];let n=0,t=0;const respira=()=>new Promise(r=>setTimeout(r));  // compilar trava a tela: solta entre um arquivo e outro
+  for(const f of L.cenas||[]){try{const code=await (await fetch('cenas/'+encodeURIComponent(f),{cache:'no-store'})).text(),c=addCena(f.replace(/\.(glsl|frag|txt)$/i,''),code);await respira();
       const err=eng.check('cena',c.id);if(err){bad.push(f+': '+err.split('\n')[0]);continue;}
       const ex=PRESETS.findIndex(p=>p.src==='glsl'&&p.cena===c.id),pr=cenaPreset(c);if(ex>=0)PRESETS[ex]=pr;else PRESETS.push(pr);n++;}catch(e){bad.push(f+': '+e.message);}}
-  for(const f of L.transicoes||[]){try{const code=await (await fetch('transicoes/'+encodeURIComponent(f),{cache:'no-store'})).text(),before=Object.keys(TRANS).length;addTransFile(code,f.replace(/\.\w+$/,''));
-      for(const id of Object.keys(TRANS)){const e=eng.check('trans',id);if(e){bad.push(f+' ('+id+'): '+e.split('\n')[0]);delete TRANS[id];}}t+=Object.keys(TRANS).length-before;}catch(e){bad.push(f+': '+e.message);}}
+  for(const f of L.transicoes||[]){try{const code=await (await fetch('transicoes/'+encodeURIComponent(f),{cache:'no-store'})).text(),antes=new Set(Object.keys(TRANS)),before=antes.size;addTransFile(code,f.replace(/\.\w+$/,''));
+      for(const id of Object.keys(TRANS)){if(antes.has(id)&&t>0)continue;await respira();const e=eng.check('trans',id);if(e){bad.push(f+' ('+id+'): '+e.split('\n')[0]);delete TRANS[id];}}t+=Object.keys(TRANS).length-before;}catch(e){bad.push(f+': '+e.message);}}
   if(n){await makeThumbs(PRESETS.map((p,i)=>i).filter(i=>PRESETS[i].src==='glsl'));}renderStyles();
   window.CENA_ERROS=bad;if(bad.length){console.warn('Cenas com erro:\n'+bad.join('\n'));toast(`⚠️ ${bad.length} arquivo(s) com erro em cenas/ ou transicoes/ (veja o console, F12)`,6000);}
   return {n,t};}
@@ -1794,7 +1802,7 @@ function addMediaUrl(url,name){return new Promise(res=>{if(/\.(mp4|webm)$/i.test
   else{const im=new Image();im.onload=()=>{const it={el:im,video:false,aspect:im.naturalWidth/im.naturalHeight,name,url};it.key=it;pool.push(it);res();};im.onerror=()=>res();im.src=url;}});}
 async function loadFolders(){
   try{const saved=JSON.parse(localStorage.getItem('alienstudio06:presets')||'[]');if(saved.length){const f=PRESETS.length;PRESETS.push(...saved);await makeThumbs(saved.map((x,i)=>f+i));}}catch(e){}
-  if(!/^https?:/.test(location.protocol))return;
+  if(!window.EMBUTIDO&&!/^https?:/.test(location.protocol))return;  // EMBUTIDO: versão portátil, com tudo dentro do arquivo
   let L=null;window.TEM_SERVIDOR=false;
   try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),2500);const r=await fetch('__lista',{cache:'no-store',signal:ac.signal});clearTimeout(tm);if(r.ok){L=await r.json();TEM_SERVIDOR=true;}}catch(e){}
   if(!L){try{L=await (await fetch('lista.json',{cache:'no-store'})).json();}catch(e){return;}}  // site online (GitHub Pages): lista fixa
@@ -1846,7 +1854,9 @@ let PEDIDO=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();PEDIDO=e;$('#bInstalar').classList.remove('hidden');});
 addEventListener('appinstalled',()=>{$('#bInstalar').classList.add('hidden');toast('Instalado! O <b>alien·studio</b> já está no menu Iniciar.',5000);});
-$('#bInstalar').onclick=async()=>{if(!PEDIDO)return;PEDIDO.prompt();await PEDIDO.userChoice;PEDIDO=null;$('#bInstalar').classList.add('hidden');};
+$('#bInstalar').onclick=async()=>{if(!PEDIDO){open('instalar/','_blank');return;}PEDIDO.prompt();const r=await PEDIDO.userChoice;PEDIDO=null;if(r.outcome==='accepted')$('#bInstalar').classList.add('hidden');};
+// sem o pedido do navegador, o botão leva à página de instalação (programa e extensão)
+if(location.protocol==='https:'&&!matchMedia('(display-mode: standalone)').matches)$('#bInstalar').classList.remove('hidden');
 if('launchQueue' in window)launchQueue.setConsumer(async a=>{if(a.files&&a.files.length)loadSong(await a.files[0].getFile());});
 function linkDoEndereco(){const m=location.hash.match(/^#link=(.+)$/);if(!m)return false;history.replaceState(null,'',location.pathname+location.search);
   try{return goLink(decodeURIComponent(m[1]));}catch(e){return false;}}

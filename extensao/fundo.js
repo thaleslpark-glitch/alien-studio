@@ -15,3 +15,10 @@ chrome.action.onClicked.addListener(async tab => {
   const { tam = { width: 440, height: 700 } } = await chrome.storage.local.get('tam');
   await chrome.windows.create({ url: 'slim.html', type: 'popup', width: tam.width, height: tam.height });
 });
+
+// Acabou de instalar: marca o ✅ na página de instalação que estiver aberta e volta para ela.
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  const abas = await chrome.tabs.query({ url: 'https://thaleslpark-glitch.github.io/alien-studio/instalar/*' });
+  for (const t of abas) await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['aviso.js'] }).catch(() => {});
+  if (reason === 'install' && abas[0]) await chrome.tabs.update(abas[0].id, { active: true });
+});

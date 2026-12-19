@@ -14,6 +14,9 @@
     { "src": "icones/512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icones/maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "related_applications": [
+    { "platform": "webapp", "url": "https://thaleslpark-glitch.github.io/alien-studio/app.webmanifest" }
+  ],
   "file_handlers": [
     { "action": "./", "accept": { "audio/mpeg": [".mp3"], "audio/wav": [".wav"], "audio/flac": [".flac"], "audio/ogg": [".ogg"], "audio/mp4": [".m4a"] } }
   ]

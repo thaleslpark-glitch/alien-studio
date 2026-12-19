@@ -1,5 +1,13 @@
 // GERADO por montar-extensao.py a partir do index.html. Não edite aqui.
 "use strict";
+// Resolução automática: engasgou, baixa; 8 s de folga, sobe um degrau. Se engasgar logo depois de subir, espera 1 min para tentar de novo.
+function ajustaEscala(Q,esc,dt,min,max){
+  if(dt>1)return esc;  // janela escondida não conta como engasgo
+  Q.subiu=(Q.subiu||0)+dt;Q.espera=Math.max(0,(Q.espera||0)-dt);
+  if(dt>1/26){Q.lento=(Q.lento||0)+dt;Q.folga=0;}else{Q.lento=Math.max(0,(Q.lento||0)-dt*0.5);Q.folga=dt<1/45?(Q.folga||0)+dt:Math.max(0,(Q.folga||0)-dt);}
+  if(Q.lento>1.5&&esc>min){Q.lento=0;if(Q.degrau&&Q.subiu<10)Q.espera=60;Q.degrau=0;return Math.max(min,+(esc-0.1).toFixed(2));}
+  if(Q.folga>8&&!Q.espera&&esc<max){Q.folga=0;Q.subiu=0;Q.degrau=1;return Math.min(max,+(esc+0.1).toFixed(2));}
+  return esc;}
 var PRESETS=[
  {name:'Rosto topográfico',fam:'Psicodélico',src:'rosto',pal:0,fx:{feedback:[0.55,'none',0],fbZoom:[0.006,'bass',0.02],warp:[0.0,'mid',0.01]},breakFx:{kale:6}},
  {name:'Espelho infinito',fam:'Psicodélico',src:'rosto',pal:1,strong:1,fx:{kale:[2,'none',0],feedback:[0.8,'none',0],fbZoom:[0.02,'bass',0.03],fbRot:[0.0,'kick',0.03]}},

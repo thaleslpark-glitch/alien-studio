@@ -1,6 +1,8 @@
 # Monta a extensão a partir do estúdio: copia o motor do index.html e junta cenas, transições e combos.
+# Também gera alien-studio-portatil.html (o estúdio inteiro num arquivo só, abre com 2 cliques).
 # Rode depois de mexer em index.html, cenas/, transicoes/ ou combos.json. Também gera o .zip da extensão.
 import json, os, re, zipfile
+from urllib.parse import quote
 
 P = os.path.dirname(os.path.abspath(__file__))
 X = os.path.join(P, "extensao")
@@ -23,5 +25,19 @@ z = os.path.join(P, "alien-studio-extensao.zip")
 with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:
     for r, _, fs in os.walk(X):
         for n in fs:
-            c = os.path.join(r, n); f.write(c, os.path.join("alien-studio-extensao", os.path.relpath(c, X)))
+            c = os.path.join(r, n); f.write(c, os.path.relpath(c, X))  # manifest na raiz: o Chrome exige para instalar arrastando o zip
+# lista que a página de instalação usa para gravar a extensão direto numa pasta, sem baixar zip
+fs = sorted(os.path.relpath(os.path.join(r, n), X).replace(os.sep, "/") for r, _, ns in os.walk(X) for n in ns)
+with open(os.path.join(P, "instalar", "extensao.json"), "w", encoding="utf-8", newline="\n") as f:
+    json.dump({"versao": json.loads(ler("extensao", "manifest.json"))["version"], "arquivos": fs}, f, indent=1)
+
+# portátil: os arquivos que o site busca pela rede vão embutidos na página
+L = json.loads(ler("lista.json"))
+emb = {"lista.json": ler("lista.json"), "combos.json": ler("combos.json")}
+for d in ("cenas", "transicoes"):
+    for n in L[d]: emb[d + "/" + quote(n, safe="!'()*")] = ler(d, n)
+troca = "<script>window.EMBUTIDO=1;{const E=%s,F=window.fetch;window.fetch=(u,o)=>E[u]!=null?Promise.resolve(new Response(E[u])):F(u,o)}</script>" % json.dumps(emb, ensure_ascii=False).replace("</", "<\\/")
+port = re.sub(r'<link rel="manifest"[^>]*><link rel="icon"[^>]*>', lambda m: troca, html, count=1)
+assert troca in port
+with open(os.path.join(P, "alien-studio-portatil.html"), "w", encoding="utf-8", newline="\n") as f: f.write(port)
 print(len(dados["cenas"]), "cenas,", len(dados["transicoes"]), "transicoes,", os.path.getsize(z) // 1024, "KB no zip")

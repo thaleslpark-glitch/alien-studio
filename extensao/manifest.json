@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "alien·studio slim",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5j4LQgBOTxjdRpGqD7WFdxK3YlShADttvU7sP98oedTAJ5I/Wy9rmZ7dNJ4L4ZRsoldtPnuop6CY+FQKwi88K8plj5kPQiW3foAdi6uAJwtKlN0RAeClogScp2V5nvrxJEN8U6Gyj2lFvbhoRLaKCt4fHdwfR19eoBwyFz9mmsJSWn7O7QwyuAsj0vmLAJxADAWkjfvQqmZqjEfrip+gBceLJj73WvTcEK8R8sXvi6tnDhKbOLQqlkQvoanOMUekLmnD8IfGWJNKTOh9u/H6kUC5DlWLBULbUUbyoBZmpZIMLg3v6SBw8pJJwmP0LF8Is7mEn35lFZ5onFNQv+z3zQIDAQAB",
   "description": "Um clique: o visualizer psicodélico ouve a aba da música e reage a ela. YouTube, SoundCloud, Spotify, Bandcamp e Deezer.",
   "minimum_chrome_version": "116",
   "icons": { "16": "icones/16.png", "32": "icones/32.png", "48": "icones/48.png", "128": "icones/128.png" },
@@ -11,6 +12,10 @@
   "permissions": ["activeTab", "tabCapture", "scripting", "storage"],
   "host_permissions": [
     "https://www.youtube.com/*", "https://music.youtube.com/*", "https://soundcloud.com/*",
-    "https://open.spotify.com/*", "https://*.bandcamp.com/*", "https://www.deezer.com/*"
+    "https://open.spotify.com/*", "https://*.bandcamp.com/*", "https://www.deezer.com/*",
+    "https://thaleslpark-glitch.github.io/alien-studio/instalar/*"
+  ],
+  "content_scripts": [
+    { "matches": ["https://thaleslpark-glitch.github.io/alien-studio/instalar/*"], "js": ["aviso.js"] }
   ]
 }
