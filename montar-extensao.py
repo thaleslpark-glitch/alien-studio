@@ -26,6 +26,20 @@ with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:
     for r, _, fs in os.walk(X):
         for n in fs:
             c = os.path.join(r, n); f.write(c, os.path.relpath(c, X))  # manifest na raiz: o Chrome exige para instalar arrastando o zip
+# pacote da Chrome Web Store: sem a chave fixa (a loja cria a dela) e sem a parte que conversa com a página de instalação
+m = json.loads(ler("extensao", "manifest.json"))
+m.pop("key"); m.pop("content_scripts")
+m["host_permissions"] = [h for h in m["host_permissions"] if "github.io" not in h]
+os.makedirs(os.path.join(P, "loja"), exist_ok=True)
+with zipfile.ZipFile(os.path.join(P, "loja", "alien-studio-loja.zip"), "w", zipfile.ZIP_DEFLATED) as f:
+    for r, _, ns in os.walk(X):
+        for n in ns:
+            c = os.path.join(r, n); rel = os.path.relpath(c, X).replace(os.sep, "/")
+            if rel == "aviso.js": continue
+            if rel == "manifest.json": f.writestr(rel, json.dumps(m, ensure_ascii=False, indent=2))
+            elif rel == "fundo.js": f.writestr(rel, ler("extensao", "fundo.js").split("// Acabou de instalar")[0].rstrip() + "\n")
+            else: f.write(c, rel)
+
 # lista que a página de instalação usa para gravar a extensão direto numa pasta, sem baixar zip
 fs = sorted(os.path.relpath(os.path.join(r, n), X).replace(os.sep, "/") for r, _, ns in os.walk(X) for n in ns)
 with open(os.path.join(P, "instalar", "extensao.json"), "w", encoding="utf-8", newline="\n") as f:
