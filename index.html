@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>alien·studio · vídeo de música (protótipo 06)</title>
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icones/192.png"><meta name="theme-color" content="#06080a">
 <style>
 :root{
   --bg:#06080a;--panel:#0b0f12;--panel2:#10161a;--panel3:#151d22;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);
@@ -222,6 +223,7 @@ kbd{font:10.5px Consolas,monospace;background:var(--panel3);border:1px solid var
   <header id="top">
     <div class="brand"><i></i>alien·studio <span>vídeo</span></div>
     <button class="btn" id="bFull" title="Visualizer em tela cheia (F) · funciona até sem música">⛶ Visualizer</button>
+    <button class="btn hidden" id="bInstalar" title="Instala o alien·studio como programa no PC: janela própria e ícone no menu Iniciar">⬇ Instalar no PC</button>
     <input id="projTitle" type="text" placeholder="Nome da música" title="Título do vídeo (aparece na tela)">
     <div class="seg" id="aspect"></div>
     <div class="spacer"></div>
@@ -1008,7 +1010,8 @@ function weightedPick(list,R,avoid,sec){const L=list.filter(i=>i!==avoid),a=L.le
   let r=R()*w.reduce((s,v)=>s+v,0);for(let j=0;j<a.length;j++){r-=w[j];if(r<=0)return a[j];}return a[a.length-1];}
 function pickTrans(prevName,name,sec,prevSec,R){if(sec===2&&(prevSec===1||prevSec===3))return 'flash';
   const ids=Object.keys(TRANS).filter(id=>!TRANS[id].err);if(!ids.length)return sec===3?'fade':'corte';
-  const w=ids.map(id=>Math.max(0.05,1+0.8*(GOSTO.trans[id]||0)+0.6*(GOSTO.ptrans[prevName+'>'+name+'|'+id]||0)+(sec===3&&id==='derreter'?0.5:0)+(RECO_T[id]||0)+(RECO[prevName+'>'+name]===id?3:0)));
+  const idc=n=>{const p=PRESETS.find(x=>x.name===n);return p&&p.cena||n;},rec=RECO[idc(prevName)+'>'+idc(name)];
+  const w=ids.map(id=>Math.max(0.05,1+0.8*(GOSTO.trans[id]||0)+0.6*(GOSTO.ptrans[prevName+'>'+name+'|'+id]||0)+(sec===3&&id==='derreter'?0.5:0)+(RECO_T[id]||0)+(rec===id?3:0)));
   let r=R()*w.reduce((s,v)=>s+v,0);for(let j=0;j<ids.length;j++){r-=w[j];if(r<=0)return ids[j];}return ids[0];}
 function assignPresets(D,style,seed){
   const R=rng(seed*7919+13);let prev=-1;
@@ -1081,7 +1084,7 @@ function renderAt(t,c2,w,h,scale){eng.setSize(w*scale,h*scale);const fs=P.dir.st
 let lastFrame=performance.now(),lowT=0,fpsN=0,fpsT=performance.now(),lastPausedDraw=0,lastSecShown=-1;
 function loop(now){requestAnimationFrame(loop);if(!P||EX.busy||UI.thumbing)return;
   const dt=(now-lastFrame)/1000;lastFrame=now;
-  if(P.live){UI.t=(now-LIVE.t0)/1000;liveTick(UI.t,Math.min(0.2,dt));
+  if(P.live){if(now-LIVE.t0>3590e3&&!LIVE.rec){newLiveProject();LIVE.textT0=-99;}UI.t=(now-LIVE.t0)/1000;liveTick(UI.t,Math.min(0.2,dt));
     if(!UI.pq){if(dt>1/26)lowT+=dt;else lowT=Math.max(0,lowT-dt*0.5);if(lowT>1.5&&UI.autoScale>(LIVE.rec?0.45:0.3)){UI.autoScale=+(UI.autoScale-0.1).toFixed(2);lowT=0;}}
     const fs=renderAt(UI.t,vctx,view.width,view.height,UI.pq||UI.autoScale);$('#tNow').textContent=fmtT(LIVE.rec?(now-LIVE.recT0)/1000:UI.t);
     if(fs.sec!==lastSecShown){lastSecShown=fs.sec;const b=$('#secBadge');b.textContent=SECS[fs.sec];b.style.background=SEC_COLORS[fs.sec];}
@@ -1837,7 +1840,16 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
   else if(e.key==='Home')seek(0);
   else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const i=Math.max(0,Math.min(P.D.scenes.length-1,UI.sel+(e.key==='ArrowDown'?1:-1)));select(i);seek(P.D.scenes[i].t0+0.01);}
 });
-makeThumbs().then(loadFolders).then(()=>tourStart('start'));
+// ---- versão de PC (app instalável) e abertura pela extensão (#link=...) ----
+let PEDIDO=null;
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();PEDIDO=e;$('#bInstalar').classList.remove('hidden');});
+addEventListener('appinstalled',()=>{$('#bInstalar').classList.add('hidden');toast('Instalado! O <b>alien·studio</b> já está no menu Iniciar.',5000);});
+$('#bInstalar').onclick=async()=>{if(!PEDIDO)return;PEDIDO.prompt();await PEDIDO.userChoice;PEDIDO=null;$('#bInstalar').classList.add('hidden');};
+if('launchQueue' in window)launchQueue.setConsumer(async a=>{if(a.files&&a.files.length)loadSong(await a.files[0].getFile());});
+function linkDoEndereco(){const m=location.hash.match(/^#link=(.+)$/);if(!m)return false;history.replaceState(null,'',location.pathname+location.search);
+  try{return goLink(decodeURIComponent(m[1]));}catch(e){return false;}}
+makeThumbs().then(loadFolders).then(()=>{if(!linkDoEndereco())tourStart('start');});
 </script>
 </body>
 </html>

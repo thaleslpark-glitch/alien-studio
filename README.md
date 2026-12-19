@@ -13,7 +13,19 @@ Visualizer de música feito em WebGL, com 44 cenas GLSL (mandalas, túneis, flui
 
 O Spotify só toca o trecho de 30 s quando você não está logado nele no navegador.
 
-## No PC (com mais funções)
+## Extensão do Chrome (modo slim)
+Um player pequeno com o visualizer: um clique no ícone e ele ouve a aba da música, sem a janela de "compartilhar". Funciona com YouTube, YouTube Music, SoundCloud, Spotify, Bandcamp e Deezer.
+
+**Instalar:** baixe [alien-studio-extensao.zip](https://thaleslpark-glitch.github.io/alien-studio/alien-studio-extensao.zip) e extraia. Em `chrome://extensions`, ligue o **Modo do desenvolvedor**, clique em **Carregar sem compactação** e escolha a pasta. (Quem tem o repositório pode escolher direto a pasta `extensao/`.)
+
+**Usar:** dê o play na música e clique no ícone do alien **naquela aba** (ou `Alt+Shift+V`). Na janelinha: `←` `→` passam as músicas, espaço pausa, `N` troca o visual, `F` tela cheia. Colar um link com música tocando põe na fila. **Completa ↗** abre o estúdio inteiro numa página, já com a música (links do Bandcamp e do Deezer só tocam no modo slim).
+
+Depois de mexer no motor, nas cenas ou nas transições, rode `python montar-extensao.py`.
+
+## Programa no PC
+Abra o [site](https://thaleslpark-glitch.github.io/alien-studio/) no Chrome ou no Edge e clique em **⬇ Instalar no PC**. Ele ganha janela própria e ícone no menu Iniciar, se atualiza sozinho e abre sem internet para usar com músicas do PC.
+
+## Versão local (com mais funções)
 `Abrir Estudio.vbs` abre a versão local (servidor em 127.0.0.1:8766). Ela também lê `fontes/` e `presets/` e salva o gosto em `gosto.json`.
 
 ## Pastas

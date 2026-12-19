@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>alien·studio slim</title>
+<link rel="icon" href="icones/32.png">
+<link rel="stylesheet" href="slim.css">
+</head>
+<body>
+<canvas id="tela"></canvas>
+<div id="aviso" role="status"></div>
+<div id="vazio" class="fora">
+  <h1>alien·studio</h1>
+  <p>Abra a música, dê o play e clique no ícone do alien <b>naquela aba</b>.</p>
+  <div id="sites"></div>
+</div>
+<div id="painel">
+  <div id="info"><b id="titulo">Nenhuma música</b><span id="artista"></span></div>
+  <div id="barra" title="Ir para este ponto"><i></i></div>
+  <div class="linha">
+    <button id="ant" title="Anterior (←)"><svg viewBox="0 0 24 24"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z"/></svg></button>
+    <button id="play" title="Tocar / pausar (espaço)"><svg viewBox="0 0 24 24"><path id="playIc" d="M7 4.5v15l13-7.5z"/></svg></button>
+    <button id="prox" title="Próxima (→)"><svg viewBox="0 0 24 24"><path d="M15.6 5H18v14h-2.4zM4 5v14l10.5-7z"/></svg></button>
+    <span class="vao"></span>
+    <select id="estilo" title="Estilo do visual"></select>
+    <button id="visual" title="Trocar o visual (N)">🌀</button>
+    <button id="cheia" title="Tela cheia (F)">⛶</button>
+  </div>
+  <form id="busca">
+    <input id="campo" placeholder="Buscar música ou colar link" autocomplete="off">
+    <button type="submit" id="bIr">Buscar</button>
+    <button type="button" id="completa" title="Abrir a versão completa numa página cheia">Completa ↗</button>
+  </form>
+  <div id="fila" class="fora"></div>
+</div>
+<script src="controle.js"></script>
+<script src="slim.js"></script>
+</body>
+</html>

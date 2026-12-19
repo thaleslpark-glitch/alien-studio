@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "alien·studio slim",
+  "version": "1.0.0",
+  "description": "Um clique: o visualizer psicodélico ouve a aba da música e reage a ela. YouTube, SoundCloud, Spotify, Bandcamp e Deezer.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icones/16.png", "32": "icones/32.png", "48": "icones/48.png", "128": "icones/128.png" },
+  "action": { "default_title": "Abrir o visualizer e ouvir esta aba" },
+  "background": { "service_worker": "fundo.js" },
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+V" } } },
+  "permissions": ["activeTab", "tabCapture", "scripting", "storage"],
+  "host_permissions": [
+    "https://www.youtube.com/*", "https://music.youtube.com/*", "https://soundcloud.com/*",
+    "https://open.spotify.com/*", "https://*.bandcamp.com/*", "https://www.deezer.com/*"
+  ]
+}
