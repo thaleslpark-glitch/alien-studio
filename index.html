@@ -205,6 +205,7 @@ body.live #bPlay,body.live #bUndo,body.live #pq{display:none}
 /* ---------- visualizer em tela cheia ---------- */
 #bFull{background:rgba(127,231,242,.1);border-color:rgba(127,231,242,.45);color:var(--acc);font-weight:600}
 #bFull:hover{background:rgba(127,231,242,.18)}
+@media(max-width:1560px){#bInstalar span{display:none}}
 body.full #top,body.full #left,body.full #right,body.full #tl,body.full #transport{display:none}
 body.full #app{grid-template-columns:1fr;grid-template-rows:1fr}
 body.full #stage{grid-column:1;grid-row:1;background:#000}
@@ -223,7 +224,7 @@ kbd{font:10.5px Consolas,monospace;background:var(--panel3);border:1px solid var
   <header id="top">
     <div class="brand"><i></i>alien·studio <span>vídeo</span></div>
     <button class="btn" id="bFull" title="Visualizer em tela cheia (F) · funciona até sem música">⛶ Visualizer</button>
-    <button class="btn hidden" id="bInstalar" title="Instala o alien·studio como programa no PC: janela própria e ícone no menu Iniciar">⬇ Instalar no PC</button>
+    <button class="btn hidden" id="bInstalar" title="Instala o alien·studio como programa no PC: janela própria e ícone no menu Iniciar">⬇<span> Instalar no PC</span></button>
     <input id="projTitle" type="text" placeholder="Nome da música" title="Título do vídeo (aparece na tela)">
     <div class="seg" id="aspect"></div>
     <div class="spacer"></div>
