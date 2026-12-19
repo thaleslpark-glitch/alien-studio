@@ -31,9 +31,10 @@ O que dá para fazer:
 • Tocar, pausar e passar as músicas pela própria janelinha
 • Buscar uma música ou colar links para montar uma fila
 • Trocar de estilo: mandala, túnel, fluido, fractal, explosão, geometria, orgânico e glitch
+• Escolher a complexidade do visual em 5 graus, do simples ao infinito
 • Abrir em tela cheia
 
-Atalhos: ← e → passam as músicas, espaço pausa, N troca o visual e F abre a tela cheia. Alt+Shift+V abre a extensão.
+Atalhos: ← e → passam as músicas, espaço pausa, N troca o visual, M vai para uma mandala, 1 a 5 mudam a complexidade e F abre a tela cheia. Alt+Shift+V abre a extensão.
 
 Os botões de música funcionam em YouTube, YouTube Music, SoundCloud, Spotify, Bandcamp e Deezer. Nas outras abas com som, o visual reage do mesmo jeito. Alguns sites pedem login para tocar.
 

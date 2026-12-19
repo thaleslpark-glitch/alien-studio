@@ -17,7 +17,7 @@ def bloco(i): return re.search(r'<script id="%s"[^>]*>\n?(.*?)</script>' % i, ht
 def pasta(d): return [{"id": os.path.splitext(f)[0], "code": ler(d, f)} for f in sorted(os.listdir(os.path.join(P, d))) if f.endswith((".glsl", ".frag"))]
 
 gravar("motor.js", "// GERADO por montar-extensao.py a partir do index.html. Não edite aqui.\n" + bloco("engine"))
-dados = {"shaders": {i: bloco(i) for i in ("vs", "cenaPrelude", "transPrelude", "transBuiltin", "fsSource", "fsFx", "fsPost")},
+dados = {"shaders": {i: bloco(i) for i in ("vs", "camadas", "cenaPrelude", "transPrelude", "transBuiltin", "fsSource", "fsFx", "fsPost")},
          "cenas": pasta("cenas"), "transicoes": pasta("transicoes"),
          "pares": [{k: p[k] for k in ("de", "para", "transicao") if k in p} for p in json.loads(ler("combos.json"))["pares"]]}
 gravar("dados.json", json.dumps(dados, ensure_ascii=False))

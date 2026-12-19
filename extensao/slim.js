@@ -68,7 +68,7 @@ function novoRelogio(preset) {
   const mk = () => new Float32Array(MAX * FR);
   V.D = {
     live: true, dur: MAX, fr: FR, env: { kick: mk(), bass: mk(), mid: mk(), pres: mk(), air: mk() }, bpm: V.bpm, off: 0, barLen: 240 / V.bpm, sec: [V.sec],
-    settings: { intensity: 1, fadeIO: false, pal: -1 },
+    settings: { intensity: 1, fadeIO: false, pal: -1, nivel: CFG.nivel },
     scenes: [{ t0: 0, t1: MAX, preset, pal: -1, k: 1, trans: 'corte', img: Math.floor(Math.random() * 997) }]
   };
   V.dir = createDirector(V.D);
@@ -94,6 +94,7 @@ function preparar() {
     const rec = RECO[pa.cena + '>' + PRESETS[i].cena], ids = Object.keys(TRANS).filter(id => !TRANS[id].err);
     let tr = TRANS[rec] && Math.random() < 0.7 ? rec : ids[Math.floor(Math.random() * ids.length)];
     if (tr && V.eng.check('trans', tr)) tr = 'dissolver';
+    V.eng.aquece(PRESETS[i].cena, CFG.nivel);   // a versão rica compila em segundo plano
     V.prox = { preset: i, trans: tr || 'corte' };
     return;
   }
@@ -267,6 +268,14 @@ $('#barra').onclick = e => { if (!MUS.podeIr) return; const r = $('#barra').getB
 for (const [id, nome] of Object.entries(ESTILOS)) $('#estilo').add(new Option(nome, id));
 $('#estilo').value = CFG.estilo;
 $('#estilo').onchange = e => { CFG.estilo = e.target.value; salvaCfg(); V.prox = null; trocaCena(); e.target.blur(); };
+function mudaNivel(n) {
+  CFG.nivel = n; salvaCfg(); $('#nivel').value = n;
+  if (V.D) { V.D.settings.nivel = n; if (V.prox) V.eng.aquece(PRESETS[V.prox.preset].cena, n); }
+  aviso('Complexidade ' + n + ' de 5 · ' + NIVEIS[n - 1], 1600);
+}
+$('#nivel').onchange = e => { mudaNivel(+e.target.value); e.target.blur(); };
+function irMandala() { $('#estilo').value = CFG.estilo = 'mandala'; salvaCfg(); V.prox = null; trocaCena(); }
+$('#mandala').onclick = irMandala;
 for (const s of SITES) {
   const b = document.createElement('button'); b.textContent = s.nome;
   b.onclick = () => { CFG.site = s.nome; salvaCfg(); abre(s.casa, false); }; $('#sites').append(b);
@@ -303,7 +312,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (e.code === 'Space') { e.preventDefault(); if (e.target.blur) e.target.blur(); comando('playpause'); }
   else if (k === 'arrowright') comando('prox'); else if (k === 'arrowleft') comando('ant');
-  else if (k === 'n') trocaCena(); else if (k === 'f') cheia();
+  else if (k === 'n') trocaCena(); else if (k === 'm') irMandala(); else if (/^[1-5]$/.test(k)) mudaNivel(+k); else if (k === 'f') cheia();
 });
 let tamT = 0;
 addEventListener('resize', () => {
@@ -316,6 +325,8 @@ addEventListener('resize', () => {
   const d = await (await fetch('dados.json')).json();
   for (const [id, txt] of Object.entries(d.shaders)) { const s = document.createElement('script'); s.type = 'text/plain'; s.id = id; s.textContent = txt; document.head.append(s); }
   await new Promise((ok, ruim) => { const s = document.createElement('script'); s.src = 'motor.js'; s.onload = ok; s.onerror = ruim; document.head.append(s); });
+  if (!(CFG.nivel >= 1 && CFG.nivel <= 5)) CFG.nivel = NIVEL_PADRAO;
+  NIVEIS.forEach((x, i) => $('#nivel').add(new Option('✦ ' + x, i + 1))); $('#nivel').value = CFG.nivel;
   PRESETS.length = 0;
   for (const c of d.cenas) {
     const x = addCena(c.id, c.code), m = x.meta; if (m.estilo === 'imagem') continue;

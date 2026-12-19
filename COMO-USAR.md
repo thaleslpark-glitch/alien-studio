@@ -66,6 +66,8 @@ Os visuais novos são arquivos `.glsl` na pasta **`cenas/`**, um por cena, e as 
    - dá um preset a cada cena.
 2. **Cenas e presets:**
    - **Direção** (barra de cima) troca o estilo do vídeo inteiro: Misto (glitch → psicodelia), Psicodélico, Glitch, Minhas imagens ou Surpresa.
+   - **✦ Complexidade** (teclas 1 a 5): Simples, Detalhado, Rico, Extremo e Infinito. Vale para todas as cenas e para o vídeo exportado. O padrão é Extremo.
+   - **🌀 Mandala** (tecla M) vai direto para uma mandala, de qualquer visual.
    - **🎲 Variar** (tecla V) sorteia outra combinação. Cada clique gera um vídeo diferente.
    - Clique numa cena da linha do tempo e depois num preset da galeria para trocar. Duplo clique no preset aplica a todas as cenas da mesma parte.
    - Arraste a borda entre duas cenas para mudar o corte; ele gruda na batida, e com Alt fica livre. Para cortar no cursor, tecla **C** (botão ✂). Para juntar com a anterior, **Del**.

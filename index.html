@@ -205,7 +205,7 @@ body.live #bPlay,body.live #bUndo,body.live #pq{display:none}
 /* ---------- visualizer em tela cheia ---------- */
 #bFull{background:rgba(127,231,242,.1);border-color:rgba(127,231,242,.45);color:var(--acc);font-weight:600}
 #bFull:hover{background:rgba(127,231,242,.18)}
-@media(max-width:1560px){#bInstalar span{display:none}}
+@media(max-width:1560px){#bInstalar span,#top label[for=style],.brand span{display:none}#projTitle{width:auto;flex:1 1 90px;min-width:70px}#top .spacer{display:none}#top{gap:8px}#style{width:150px}}
 body.full #top,body.full #left,body.full #right,body.full #tl,body.full #transport{display:none}
 body.full #app{grid-template-columns:1fr;grid-template-rows:1fr}
 body.full #stage{grid-column:1;grid-row:1;background:#000}
@@ -236,6 +236,8 @@ kbd{font:10.5px Consolas,monospace;background:var(--panel3);border:1px solid var
       <option value="fontes">Minhas imagens</option>
       <option value="surpresa">Surpresa</option>
     </select>
+    <select id="nivel" class="sel" title="Complexidade do visual, do simples ao infinito (teclas 1 a 5)"></select>
+    <button class="btn" id="bMandala" title="Ir para uma mandala agora (M)">🌀 Mandala</button>
     <button class="btn" id="bVary" title="Sorteia outros presets para as cenas (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/></svg>Variar</button>
     <button class="btn ghost" id="bUndo" title="Desfazer (Ctrl+Z)">↶</button>
     <button class="btn" id="bEditor" title="Editor de presets, estilo Milkdrop (P)">🎛 Editor</button>
@@ -343,7 +345,7 @@ kbd{font:10.5px Consolas,monospace;background:var(--panel3);border:1px solid var
   <input type="file" id="fSong" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac" class="hidden">
 </div>
 
-<div id="fullUi"><span class="gosto btn">combina? <button id="gUp2">👍</button><button id="gDown2">👎</button></span><button class="btn" id="fuNext" title="Próximo visual (N)">⏭ Próximo visual</button><button class="btn" id="fuEd" title="Editor de presets (P)">🎛</button><button class="btn" id="fuRec" title="Gravar (R)">⏺</button><button class="btn ghost" id="fuExit" title="Sair da tela cheia (Esc / F)">✕ Sair</button></div>
+<div id="fullUi"><span class="gosto btn">combina? <button id="gUp2">👍</button><button id="gDown2">👎</button></span><button class="btn" id="fuMandala" title="Ir para uma mandala agora (M)">🌀 Mandala</button><button class="btn" id="fuNivel" title="Complexidade (teclas 1 a 5)"></button><button class="btn" id="fuNext" title="Próximo visual (N)">⏭ Próximo visual</button><button class="btn" id="fuEd" title="Editor de presets (P)">🎛</button><button class="btn" id="fuRec" title="Gravar (R)">⏺</button><button class="btn ghost" id="fuExit" title="Sair da tela cheia (Esc / F)">✕ Sair</button></div>
 <div id="mini" class="hidden"><div class="bar" id="miniBar"><span id="miniName">player</span><button id="miniMin" title="Encolher">–</button><button id="miniClose" title="Fechar o player">×</button></div>
   <iframe id="miniFrame" allow="autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
 <div id="editor" class="hidden"><div class="bar" id="edBar"><b>🎛 Editor de presets</b><button class="btn ghost" id="edClose" title="Fechar">×</button></div><div class="body" id="edBody"></div>
@@ -455,7 +457,7 @@ vec3 transicao(vec2 uv,float k){ float off=noise(vec2(uv.x*9.0,0.0))*0.5+0.5; fl
 precision highp float;
 uniform vec2 uRes;
 uniform float uTime,uPhase,uKick,uBass,uMid,uAir,uType,uPal,uHue,uTint,uTexAspect;
-uniform sampler2D uTex;
+uniform sampler2D uTex,uPrev;
 #define TAU 6.28318530718
 vec3 grad5(float t,vec3 a,vec3 b,vec3 c,vec3 d,vec3 e){ t=clamp(t,0.0,1.0)*4.0;
   if(t<1.0)return mix(a,b,t); if(t<2.0)return mix(b,c,t-1.0); if(t<3.0)return mix(c,d,t-2.0); return mix(d,e,t-3.0); }
@@ -477,32 +479,6 @@ float sdBox(vec2 p,vec2 b){ vec2 d=abs(p)-b; return length(max(d,0.0))+min(max(d
 float glow(float d,float k){ return exp(-abs(d)*k); }
 vec3 bg(vec2 p){ float f=fbm(p*1.5+vec2(uPhase*0.03,-uPhase*0.05)); return pal(0.12+0.15*f)*smoothstep(0.3,1.0,f)*0.8; }
 float lum(vec3 c){ return dot(c,vec3(0.299,0.587,0.114)); }
-vec3 srcRosto(vec2 p){
-  p/=1.0+0.035*uBass; vec2 q=vec2(abs(p.x),p.y); vec3 col=bg(p);
-  float head=(length((p-vec2(0.0,0.02))/vec2(0.29,0.40))-1.0)*0.29;
-  float inside=smoothstep(0.004,-0.004,head);
-  float topo=sin(head*170.0-uPhase*2.5+fbm(p*3.0)*3.0);
-  col=mix(col,pal(0.12)*0.6,inside*0.85);
-  col+=pal(0.35+0.25*fbm(p*5.0+uPhase*0.1))*smoothstep(0.75,1.0,topo)*inside*0.55;
-  col+=pal(0.88)*glow(head,220.0)*0.9;
-  vec2 e=q-vec2(0.115,0.06);
-  float eye=max(length(e-vec2(0.0,-0.05))-0.075,length(e-vec2(0.0,0.05))-0.075);
-  float eyeIn=smoothstep(0.003,-0.003,eye); float iris=length(e);
-  vec3 irisC=pal(0.55+0.3*fbm(vec2(atan(e.y,e.x)*3.0,iris*30.0)))*(0.4+1.4*uKick);
-  col=mix(col,pal(0.06),eyeIn);
-  col=mix(col,irisC,eyeIn*smoothstep(0.034,0.028,iris));
-  col=mix(col,vec3(0.0),eyeIn*smoothstep(0.012+0.008*uBass,0.008+0.008*uBass,iris));
-  float brow=max(abs(length(q-vec2(0.115,-0.02))-0.135)-0.002,0.115-q.y);
-  float nose=min(sdSeg(q,vec2(0.0,0.03),vec2(0.032,-0.125)),abs(length(q-vec2(0.03,-0.135))-0.016));
-  float open=0.01+0.035*uMid;
-  float lipU=max(abs(p.y+0.215-6.0*q.x*q.x*0.5)-0.002,q.x-0.085);
-  float lipL=max(abs(p.y+0.215+open-4.0*q.x*q.x)-0.002,q.x-0.08);
-  float feat=min(min(abs(eye),brow),min(nose,min(lipU,lipL)));
-  col+=pal(0.95)*glow(feat,300.0)*(0.6+0.5*uKick);
-  float third=length(p-vec2(0.0,0.24))-(0.018+0.02*uKick);
-  col+=pal(0.98)*(glow(third,120.0)*0.8+smoothstep(0.002,-0.002,third)*0.6);
-  return col;
-}
 vec3 srcMariposa(vec2 p){
   vec3 col=bg(p);
   float flap=0.78+0.18*cos(uTime*1.3)+0.08*uBass;
@@ -590,17 +566,90 @@ vec3 srcTexture(vec2 uv){
   vec3 c=texture2D(uTex,t+0.5).rgb;
   return mix(c,pal(lum(c)),uTint);
 }
-void main(){
-  vec2 uv=gl_FragCoord.xy/uRes;
-  vec2 p=(gl_FragCoord.xy-0.5*uRes)/min(uRes.x,uRes.y);
+vec3 cena(vec2 q,float t){
+  vec2 p=q*0.5*uRes.y/min(uRes.x,uRes.y);
   vec3 c;
-  if(uType<0.5)c=srcRosto(p);
-  else if(uType<1.5)c=srcMariposa(p);
+#ifdef FORMA
+  c=FORMA(p);  // versão rica: só a forma em uso, senão compilar levaria dezenas de segundos
+#else
+  if(uType<1.5)c=srcMariposa(p);
   else if(uType<2.5)c=srcAguaViva(p);
   else if(uType<3.5)c=srcAmanita(p);
-  else if(uType<4.5)c=srcOlho(p);
-  else c=srcTexture(uv);
-  gl_FragColor=vec4(c/(1.0+c)*1.25,1.0);
+  else c=srcOlho(p);
+#endif
+  return c/(1.0+c)*1.25;
+}
+</script>
+<script id="camadas" type="x-shader/x-fragment">
+// ===== graus de complexidade: camadas que entram por cima de QUALQUER cena(p,t) =====
+// 1 simples (só a cena) · 2 detalhado (renda) · 3 rico (caleidoscópio ao fundo) · 4 extremo (anéis) · 5 infinito (medalhões).
+// uRico 0..1 faz as camadas surgirem sem pulo. Nada é somado: nvPor escolhe a cor mais viva, então não estoura em branco
+// (a cena lê o quadro anterior) nem vira cinza (misturar canais de cores diferentes apaga a cor).
+uniform float uRico;
+#ifdef FORMA
+uniform float uSeed;
+#endif
+float nvSorte(float x){ return fract(sin(uSeed*12.9898+x*78.233)*43758.5453); }   // muda a cada troca de cena: nenhuma renda sai igual
+mat2 nvRot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
+vec2 nvKale(vec2 p,float n){ float a=atan(p.y,p.x),r=length(p),s=TAU/n; a=abs(mod(a,s)-s*0.5); return vec2(cos(a),sin(a))*r; }
+float nvV(vec3 c){ return max(c.r,max(c.g,c.b)); }
+vec3 nvCor(float x){ return 0.5+0.5*cos(TAU*(x+uHue+vec3(0.0,0.33,0.67))); }
+vec3 nvLimpa(vec3 c){ return c*smoothstep(0.18,0.6,nvV(c)); }                    // fica só com os traços, sem névoa
+vec3 nvPor(vec3 c,vec3 b){ return mix(c,b,smoothstep(-0.04,0.04,nvV(b)-nvV(c)-0.04)); }
+vec3 nvPrev(vec2 p){ vec2 uv=p*vec2(uRes.y/uRes.x,1.0)*0.5+0.5; return texture2D(uPrev,uv).rgb; }
+// anel de renda: v = posição dentro do anel (-0.5..0.5), l = largura do traço, tipo = qual dos 4 desenhos
+float nvRenda(float v,float a,float n,float fase,float l,float tipo){
+  float w=a*n+fase,o,d;
+  if(tipo<1.0){ o=0.26*cos(w); d=min(abs(v-o),abs(v+o)); }                                   // trança
+  else if(tipo<2.0){ o=0.62*abs(cos(w*0.5))-0.32; d=min(abs(v-o),abs(v-o*0.45+0.12)); }       // pétalas duplas
+  else if(tipo<3.0){ float z=abs(fract(w/TAU)-0.5)*2.0; d=min(abs(abs(v)-0.3*z),abs(abs(v)-0.3*z+0.13)); } // losangos
+  else { o=0.2*sin(w)+0.09*sin(w*3.0); d=min(abs(v-o),min(abs(v-o-0.13),abs(v-o+0.13))); }    // ondas
+  d=min(d,abs(abs(v)-0.42)); return 1.0-smoothstep(l*0.5,l*1.5,d); }
+vec3 cenaRica(vec2 p,float t){
+  vec3 c=clamp(cena(p,t),0.0,1.0);
+#if NIVEL>1
+  vec2 pc=p;
+#ifdef LIVRE
+  p+=(0.10+0.05*uBass)*sin(p.yx*vec2(3.1,2.6)+uPhase*vec2(0.23,-0.19))+0.04*sin(p.yx*7.0-uPhase*0.3);   // fluido, orgânico, glitch: anéis líquidos
+#endif
+  float gomos=8.0+4.0*floor(nvSorte(1.0)*4.0);   // 8, 12, 16 ou 20
+  float r=length(p),a=atan(p.y,p.x),px=2.0/uRes.y,esc=1.7+1.5*nvSorte(2.0);
+  float g=log(max(r,0.01))*esc-uPhase*0.05*(nvSorte(3.0)<0.5?1.0:-1.0)+nvSorte(4.0),id=floor(g),v=fract(g)-0.5,par=mod(id,2.0),lado=par*2.0-1.0;
+  float l=max(0.022,px*esc/max(r,0.01)*0.9),perto=smoothstep(0.06,0.22,r);
+#endif
+#if NIVEL>2
+  // 3: a própria cena em caleidoscópio, grande, girando ao contrário, atrás da principal
+  vec3 b3=nvLimpa(clamp(cena(nvKale(p*nvRot(-uPhase*0.05),gomos*0.5+2.0)*(0.6+0.5*nvSorte(5.0)),t),0.0,1.0)).gbr;
+  c=nvPor(c,b3*0.7*uRico*perto);
+#endif
+#if NIVEL>3
+  // 4: anéis alternados que viajam para fora, cada gomo com a cena inteira dentro
+  float s4=TAU/(gomos+4.0),a4=mod(a+lado*uPhase*0.04,s4)-s4*0.5;
+  vec3 b4=nvLimpa(clamp(cena(vec2(abs(a4)/s4*2.0,v*1.6)*0.9,t),0.0,1.0)).brg;
+  c=mix(c,c*0.55,par*uRico*perto);
+  c=nvPor(c,b4*0.9*par*uRico*perto*smoothstep(0.5,0.42,abs(v)));
+#endif
+#if NIVEL>1
+  // 2: renda em anéis concêntricos, uma cor e um desenho por anel; nem todo anel tem
+  float tem=step(nvSorte(id+20.0),NIVEL>2?0.75:0.55),tipo=floor(nvSorte(id*1.3+40.0)*4.0);
+  float renda=nvRenda(v,a+lado*uPhase*0.03,gomos*(nvSorte(id+60.0)<0.4?2.0:1.0),id*1.7,l,tipo)*tem;
+  vec3 cr=mix(nvCor(nvSorte(6.0)+id*(0.08+0.2*nvSorte(7.0))+uTime*0.02),vec3(1.0),0.15)*(0.42+0.25*uAir+0.35*uKick);
+  c=nvPor(c,cr*renda*uRico*perto);
+#endif
+#if NIVEL>4
+  // 5: mandala de mandalas: medalhões com o quadro inteiro dentro, que têm medalhões dentro, sem fim
+  r=length(pc); a=atan(pc.y,pc.x);
+  float nm=5.0+floor(nvSorte(8.0)*5.0),rm=0.56+0.12*nvSorte(9.0),tm=rm*min(0.30,2.1/nm);
+  for(int k=0;k<2;k++){
+    float f=float(k),n=f<0.5?nm:nm*2.0,raio=f<0.5?rm:rm*1.62,tam=(f<0.5?tm:tm*0.72)*(1.0+0.08*uKick),s=TAU/n;
+    float am=mod(a+(f<0.5?1.0:-1.0)*uPhase*0.035,s)-s*0.5; vec2 m=(vec2(cos(am),sin(am))*r-vec2(raio,0.0))/tam; float d=length(m);
+    if(d<1.12){ vec2 h=vec2(px/tam*0.3,-px/tam*0.3);
+      vec3 q=0.25*(nvPrev((m+h.xx)*0.98)+nvPrev((m+h.xy)*0.98)+nvPrev((m+h.yx)*0.98)+nvPrev((m+h.yy)*0.98));
+      float aa=px/tam*1.5,borda=1.0-smoothstep(0.03,0.03+aa,abs(d-1.0)),dentro=1.0-smoothstep(1.0-aa,1.0,d);
+      c=mix(c,min(q*1.15,vec3(0.95)),dentro*uRico); c=mix(c,nvCor(f*0.4+uTime*0.03)*(0.75+0.25*uKick),borda*uRico); }
+  }
+#endif
+  return c;
 }
 </script>
 <script id="fsFx" type="x-shader/x-fragment">
@@ -680,8 +729,8 @@ function ajustaEscala(Q,esc,dt,min,max){
   if(Q.folga>8&&!Q.espera&&esc<max){Q.folga=0;Q.subiu=0;Q.degrau=1;return Math.min(max,+(esc+0.1).toFixed(2));}
   return esc;}
 var PRESETS=[
- {name:'Rosto topográfico',fam:'Psicodélico',src:'rosto',pal:0,fx:{feedback:[0.55,'none',0],fbZoom:[0.006,'bass',0.02],warp:[0.0,'mid',0.01]},breakFx:{kale:6}},
- {name:'Espelho infinito',fam:'Psicodélico',src:'rosto',pal:1,strong:1,fx:{kale:[2,'none',0],feedback:[0.8,'none',0],fbZoom:[0.02,'bass',0.03],fbRot:[0.0,'kick',0.03]}},
+ {name:'Mandala de águas-vivas',fam:'Psicodélico',src:'aguaviva',pal:0,strong:1,fx:{kale:[10,'none',0],feedback:[0.7,'none',0],fbZoom:[0.006,'bass',0.02],fbRot:[0.003,'kick',0.01]}},
+ {name:'Rosácea de amanitas',fam:'Psicodélico',src:'amanita',pal:1,strong:1,fx:{kale:[12,'none',0],feedback:[0.8,'none',0],fbZoom:[0.02,'bass',0.03],fbRot:[0.0,'kick',0.03]}},
  {name:'Mariposa caleidoscópica',fam:'Psicodélico',src:'mariposa',pal:2,strong:1,fx:{kale:[6,'none',0],feedback:[0.5,'none',0],fbZoom:[0.004,'bass',0.015]}},
  {name:'Mariposa noturna',fam:'Psicodélico',src:'mariposa',pal:1,fx:{feedback:[0.45,'none',0],warp:[0.002,'mid',0.01]},breakFx:{kale:4}},
  {name:'Água-viva abissal',fam:'Psicodélico',src:'aguaviva',pal:0,strong:1,fx:{feedback:[0.7,'none',0],fbZoom:[-0.004,'bass',0.01],warp:[0.003,'mid',0.008]}},
@@ -690,7 +739,7 @@ var PRESETS=[
  {name:'Túnel de amanitas',fam:'Psicodélico',src:'amanita',pal:2,strong:1,fx:{kale:[8,'none',0],feedback:[0.75,'none',0],fbZoom:[0.015,'kick',0.03],fbRot:[0.004,'none',0]}},
  {name:'Sinal limpo',fam:'Glitch',src:'texto',pal:3,mono:1,sections:1,fx:{split:[0.002,'kick',0.025],scan:[0.12,'pres',0.5],static:[0.02,'air',0.35]}},
  {name:'Codec',fam:'Glitch',src:'texto',pal:3,mono:1,sections:1,fx:{split:[0.002,'kick',0.025],blocks:[0,'bass',0.9],sort:[0,'mid',0.7],scan:[0.1,'pres',0.4],static:[0.02,'air',0.3]}},
- {name:'Rosto corrompido',fam:'Glitch',src:'rosto',pal:3,mono:1,sections:1,fx:{split:[0.002,'kick',0.03],blocks:[0,'bass',0.7],sort:[0,'mid',0.5],scan:[0.1,'pres',0.4],static:[0.02,'air',0.3]}},
+ {name:'Vitral em pane',fam:'Glitch',src:'mariposa',pal:3,mono:1,sections:1,fx:{kale:[8,'none',0],split:[0.002,'kick',0.03],blocks:[0,'bass',0.5],sort:[0,'mid',0.4],scan:[0.08,'pres',0.3]}},
  {name:'Mariposa datamosh',fam:'Glitch',src:'mariposa',pal:3,mono:1,sections:1,fx:{mosh:[0.4,'none',0],split:[0.002,'kick',0.02],blocks:[0,'bass',0.5]}},
  {name:'Olho em pane',fam:'Glitch',src:'olho',pal:3,mono:1,sections:1,fx:{split:[0.003,'kick',0.03],blocks:[0,'bass',0.6],scan:[0.15,'pres',0.4],static:[0.03,'air',0.3]}},
  {name:'Derretendo',fam:'Fontes',src:'pool',pal:0,tint:0.6,fx:{warp:[0.01,'bass',0.05],feedback:[0.7,'none',0],fbZoom:[0.008,'kick',0.02]}},
@@ -699,7 +748,8 @@ var PRESETS=[
  {name:'Original pulsando',fam:'Fontes',src:'pool',pal:0,tint:0,fx:{feedback:[0.3,'none',0],fbZoom:[0.0,'kick',0.02],split:[0.0,'kick',0.008]}},
  {name:'Arco-íris (kitsch)',fam:'Kitsch',src:'mariposa',pal:4,kitsch:1,fx:{kale:[12,'none',0],split:[0.01,'kick',0.03],feedback:[0.8,'none',0],fbRot:[0.02,'none',0],hueSpin:[0.3,'bass',1.5]}},
 ];
-var SRC_TYPE={rosto:0,mariposa:1,aguaviva:2,amanita:3,olho:4,texto:5,pool:5};
+var SRC_TYPE={rosto:1,mariposa:1,aguaviva:2,amanita:3,olho:4,texto:5,pool:5};
+var NIVEIS=['Simples','Detalhado','Rico','Extremo','Infinito'],NIVEL_PADRAO=4;
 var SECS=['INTRO','BUILD','DROP','BREAK'];
 var SEC_COLORS=['#2f6f73','#c8a24a','#e0475f','#6b5bd6'];
 var GM=[[0.45,0,0,1,0.4],[0.5,0.6,0.5,1,1],[1,1,1,1,1],[0.15,0.1,0.1,0.3,0.2]];
@@ -724,7 +774,22 @@ function createEngine(canvas){
     gl.attachShader(p,sh(gl.VERTEX_SHADER,txt('vs')));gl.attachShader(p,fs);gl.bindAttribLocation(p,0,'aPos');gl.linkProgram(p);
     if(!gl.getProgramParameter(p,gl.LINK_STATUS))return {err:gl.getProgramInfoLog(p)};var u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
     for(var i=0;i<n;i++){var info=gl.getActiveUniform(p,i);u[info.name]=gl.getUniformLocation(p,info.name);}return {p:p,u:u};}
-  var cache={};
+  var cache={},api={espera:false},KP=gl.getExtension('KHR_parallel_shader_compile');
+  // Cena rica compila em segundo plano; enquanto não fica pronta, aparece o grau mais alto já pronto. api.espera=true (exportar) espera por ela.
+  function chave(id,nv){var c=CENAS[id];return 'r'+nv+':'+(c?id+':'+c.v:id);}
+  function rica(id,nv){var c=CENAS[id],k=chave(id,nv),o=cache[k];
+    if(!o){var p=gl.createProgram(),fs=gl.createShader(gl.FRAGMENT_SHADER);
+      gl.shaderSource(fs,c?'#define NIVEL '+nv+'\n'+(/^(fluido|organico|glitch|explosao)$/.test(c.meta.estilo)?'#define LIVRE\n':'')+txt('cenaPrelude')+'\n'+c.code+'\n'+txt('camadas')+'\nvoid main(){ vec2 p=(gl_FragCoord.xy*2.0-uRes)/uRes.y; gl_FragColor=vec4(clamp(cenaRica(p,uTime),0.0,1.0),1.0); }':fonteSrc(nv,id));
+      gl.compileShader(fs);gl.attachShader(p,sh(gl.VERTEX_SHADER,txt('vs')));gl.attachShader(p,fs);gl.bindAttribLocation(p,0,'aPos');gl.linkProgram(p);o=cache[k]={pend:p,fs:fs};if(KP&&!api.espera)return null;}
+    if(o.pend){if(KP&&!api.espera&&!gl.getProgramParameter(o.pend,KP.COMPLETION_STATUS_KHR))return null;
+      if(!gl.getProgramParameter(o.pend,gl.LINK_STATUS)){console.error('[grau '+nv+' '+id+'] '+(gl.getShaderInfoLog(o.fs)||gl.getProgramInfoLog(o.pend)));o=cache[k]={err:1};}
+      else{var u={},n=gl.getProgramParameter(o.pend,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var info=gl.getActiveUniform(o.pend,i);u[info.name]=gl.getUniformLocation(o.pend,info.name);}o=cache[k]={p:o.pend,u:u,t0:0};}}
+    return o.err?null:o;}
+  function melhor(id,nv){var r=rica(id,nv);if(r){if(!r.t0)r.t0=performance.now();return r;}
+    for(var n=nv-1;n>1;n--){var o=cache[chave(id,n)];if(o&&o.p){var alvo=cache[chave(id,nv)];if(alvo)alvo.t0=1;return o;}}return null;}
+  // formas antigas (mariposa, água-viva, amanita, olho) e imagens: a imagem passa direto, sem camadas
+  var FORMAS=['','srcMariposa','srcAguaViva','srcAmanita','srcOlho'];
+  function fonteSrc(nv,f){return '#define NIVEL '+nv+'\n'+(f?'#define FORMA '+f+'\n':'')+txt('fsSource')+'\n'+(nv>1?txt('camadas'):'')+'\nvoid main(){ vec2 p=(gl_FragCoord.xy*2.0-uRes)/uRes.y; vec3 c; if(uType>4.5){c=srcTexture(gl_FragCoord.xy/uRes);c=c/(1.0+c)*1.25;} else c='+(nv>1?'cenaRica':'cena')+'(p,uTime); gl_FragColor=vec4(c,1.0); }';}
   function cenaProg(id){var c=CENAS[id];if(!c)return null;var k='c:'+id+':'+c.v;if(!cache[k]){cache[k]=progSrc(txt('cenaPrelude')+'\n'+c.code+'\nvoid main(){ vec2 p=(gl_FragCoord.xy*2.0-uRes)/uRes.y; gl_FragColor=vec4(clamp(cena(p,uTime),0.0,1.0),1.0); }','cena '+id);c.err=cache[k].err||null;}return cache[k].err?null:cache[k];}
   function transProg(id){var c=TRANS[id];if(!c)return null;var k='t:'+id+':'+c.v;if(!cache[k]){cache[k]=progSrc(txt('transPrelude')+'\n'+c.code+'\nvoid main(){ vec2 uv=gl_FragCoord.xy/uRes; gl_FragColor=vec4(transicao(uv,uK),1.0); }','transição '+id);c.err=cache[k].err||null;}return cache[k].err?null:cache[k];}
   function prog(fsId){var p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,txt('vs')));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,txt(fsId)));
@@ -735,12 +800,12 @@ function createEngine(canvas){
   function makeFbo(w,h){var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);texParams();
     var f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
     gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return {t:t,f:f};}
-  function init(){PS=prog('fsSource');PF=prog('fsFx');PP=prog('fsPost');
+  function init(){PS=progSrc(fonteSrc(1),'formas');PF=prog('fsFx');PP=prog('fsPost');
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
     texObj=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texObj);texParams();
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);fbos=[];srcF=srcA=srcB=null;W=H=0;lastKey=null;cache={};}
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);fbos=[];srcF=srcA=srcB=null;W=H=0;lastKey=null;cache={};KP=gl.getExtension('KHR_parallel_shader_compile');}
   init();
   canvas.addEventListener('webglcontextlost',function(e){e.preventDefault();lost=true;});
   canvas.addEventListener('webglcontextrestored',function(){init();lost=false;});
@@ -750,12 +815,12 @@ function createEngine(canvas){
   function clear(){fbos.forEach(function(o){gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);});}
   function U(u,list){for(var k in list){if(u[k])gl.uniform1f(u[k],list[k]);}}
   // desenha a "fonte" de uma cena: uma cena GLSL (cenas/) ou uma das formas antigas
-  function drawSrc(S,target){var cp=S.glsl?cenaProg(S.glsl):null,P=cp||PS,u=P.u;
+  function drawSrc(S,target){var nv=S.nivel||1,rc=nv>1&&(!S.glsl||CENAS[S.glsl])?melhor(S.glsl||FORMAS[S.type]||'srcMariposa',nv):null,cp=S.glsl?(rc||cenaProg(S.glsl)):null,P=cp||rc||PS,u=P.u;
     gl.bindFramebuffer(gl.FRAMEBUFFER,target.f);gl.viewport(0,0,W,H);gl.useProgram(P.p);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texObj);gl.uniform1i(u.uTex,0);gl.uniform2f(u.uRes,W,H);
-    if(cp){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fbos[cur].t);gl.uniform1i(u.uPrev,1);}
+    if(cp||rc){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fbos[cur].t);gl.uniform1i(u.uPrev,1);}
     U(u,{uTime:S.time,uPhase:S.phase,uKick:S.kick,uBass:S.bass,uMid:S.mid,uAir:S.air,uType:S.type,uPal:S.pal,uHue:S.hue,uTint:S.tint,uTexAspect:S.texAspect,
-      uBeat:S.beat||0,uBar:S.bar||0,uPres:S.pres||0,uEnergy:S.energy||0,uSec:S.sec||0,uSecT:S.secT||0,uDrop:S.drop||0,uSeed:S.seed||0,uIntensity:S.intensity||1,uHasTex:S.hasTex||0});
+      uBeat:S.beat||0,uBar:S.bar||0,uPres:S.pres||0,uEnergy:S.energy||0,uSec:S.sec||0,uSecT:S.secT||0,uDrop:S.drop||0,uSeed:S.seed||0,uIntensity:S.intensity||1,uHasTex:S.hasTex||0,uRico:rc&&!api.espera?Math.min(1,(performance.now()-rc.t0)/900):1});
     gl.drawArrays(gl.TRIANGLES,0,3);}
   function render(fs){
     if(lost||!W)return false;
@@ -779,7 +844,7 @@ function createEngine(canvas){
     U(PP.u,{uFlash:fs.post.flash,uFade:fs.post.fade});
     gl.drawArrays(gl.TRIANGLES,0,3);
     return true;}
-  return {canvas:canvas,setSize:setSize,render:render,clear:clear,isLost:function(){return lost;},check:function(kind,id){var r=kind==='trans'?transProg(id):cenaProg(id);return r?null:((kind==='trans'?TRANS:CENAS)[id]||{}).err||'não existe';}};
+  return Object.assign(api,{aquece:function(id,nv){if(nv>1&&!lost)rica(id,nv);},canvas:canvas,setSize:setSize,render:render,clear:clear,isLost:function(){return lost;},check:function(kind,id){var r=kind==='trans'?transProg(id):cenaProg(id);return r?null:((kind==='trans'?TRANS:CENAS)[id]||{}).err||'não existe';}});
 }
 
 // fonte "texto" do glitch: o título da música + grade + rastros do som
@@ -835,12 +900,12 @@ function createDirector(D){
       return {time:t,phase:phase,kick:Math.min(1.5,f.kick*k2),bass:Math.min(1.5,f.bass*k2),mid:Math.min(1.5,f.mid*k2),air:Math.min(1.5,f.air*k2),pres:Math.min(1.5,f.pres*k2),
         type:tex2?5:(SRC_TYPE[p2.src]||0),pal:pal,hue:p2.src==='glsl'?((set.hue||0)+(sc2.hue||0)):0.03*Math.sin(phase*0.05),tint:p2.tint||0,texAspect:tex2?tex2.aspect:16/9,
         glsl:p2.src==='glsl'?p2.cena:null,beat:((tb*4)%1+1)%1,bar:(tb%1+1)%1,energy:energy,sec:sec,secT:dts,drop:drop,seed:hash1(sc2.t0*7.3+(sc2.img||0))*100,
-        intensity:k2,hasTex:tex2?1:0};}
+        intensity:k2,hasTex:tex2?1:0,nivel:tex2?1:(set.nivel||1)};}
     var type=SRC_TYPE[p.src],tex=null,texAspect=16/9,tint=p.tint||0;
     if(p.src==='texto'){if(!textSrc)textSrc=makeTextSource();textSrc.draw(F,t,{title:set.title,sec:sec,bpm:D.bpm});tex={el:textSrc.canvas,dynamic:true,key:'texto'};}
-    else if(p.src==='pool'){var pool=ctx.pool||[];if(pool.length){var it=pool[(sc.img||0)%pool.length];if(p.img){for(var q=0;q<pool.length;q++)if(pool[q].name===p.img||pool[q].url===p.img){it=pool[q];break;}}tex={el:it.el,dynamic:!!it.video,key:it};texAspect=it.aspect||16/9;}else{type=0;}}
-    if(p.src==='pool'&&!tex)type=0;
-    var src=mkSrc(sc,p,tex?{aspect:texAspect}:null);if(p.src==='pool'&&!tex)src.type=0;
+    else if(p.src==='pool'){var pool=ctx.pool||[];if(pool.length){var it=pool[(sc.img||0)%pool.length];if(p.img){for(var q=0;q<pool.length;q++)if(pool[q].name===p.img||pool[q].url===p.img){it=pool[q];break;}}tex={el:it.el,dynamic:!!it.video,key:it};texAspect=it.aspect||16/9;}else{type=1;}}
+    if(p.src==='pool'&&!tex)type=1;
+    var src=mkSrc(sc,p,tex?{aspect:texAspect}:null);if(p.src==='pool'&&!tex)src.type=1;
     // transição fluida: a cena anterior continua viva e se mistura com a nova
     var tr=null;if(TRANS[sc.trans]){var ix=D.scenes.indexOf(sc),pv=ix>0?D.scenes[ix-1]:null,td=sc.transDur||Math.max(0.8,Math.min(2.4,bl));
       if(pv&&st<td){var pp=PRESETS[pv.preset]||PRESETS[0],x=st/td;tr={id:sc.trans,k:x*x*(3-2*x),prev:mkSrc(pv,pp,pp.src==='pool'&&tex?{aspect:texAspect}:null)};}}
@@ -924,7 +989,7 @@ const view=$('#view'),vctx=view.getContext('2d');
 const glc=document.createElement('canvas');const eng=createEngine(glc);
 const pool=[];         // {el, video, aspect, key, name, url, thumb}
 let P=null;            // projeto: {name, buf, bytes, mime, D, dir}
-const UI={sel:0,playing:false,t:0,startCtx:0,startOff:0,src:null,pq:0,autoScale:0.6,fam:'Tudo',q:'',undo:[]};
+const UI={sel:0,playing:false,t:0,startCtx:0,startOff:0,src:null,pq:0,autoScale:0.6,fam:'Tudo',q:'',undo:[],nivel:Math.max(1,Math.min(5,+localStorage.getItem('alienstudio06:nivel')||NIVEL_PADRAO))};
 
 // ============================================================================
 //  ANÁLISE DA MÚSICA (offline): 5 bandas, kick, BPM, compassos e partes
@@ -1042,10 +1107,10 @@ async function openProject({name,bytes,mime,decodeFrom,buffer}){
     const buf=buffer||await AC().decodeAudioData(decodeFrom);
     const D=await analyseAudio(buf,showEmptyMsg);
     const saved=loadSaved(name,D.dur);
-    D.settings=Object.assign({title:name,artist:'',textMode:'intro',fadeIO:true,intensity:1,progress:false,aspect:'16:9',style:$('#style').value||'misto',seed:1,pal:-1},saved?saved.settings:{});
+    D.settings=Object.assign({title:name,artist:'',textMode:'intro',fadeIO:true,intensity:1,progress:false,aspect:'16:9',style:$('#style').value||'misto',seed:1,pal:-1},{nivel:UI.nivel},saved?saved.settings:{});
     D.scenes=saved?saved.scenes:autoCuts(D);if(!saved)assignPresets(D,D.settings.style,D.settings.seed);
     P={name,buf,bytes,mime,D,dir:createDirector(D)};UI.sel=0;UI.t=0;UI.undo=[];
-    $('#empty').classList.add('hidden');$('#projTitle').value=D.settings.title;$('#style').value=D.settings.style;
+    $('#empty').classList.add('hidden');$('#projTitle').value=D.settings.title;$('#style').value=D.settings.style;mostraNivel(D.settings.nivel);
     $('#tDur').textContent=fmtT(D.dur);$('#bpmStat').textContent=D.bpm?`${D.bpm} BPM · ${D.sec.length} compassos`:'sem batida fixa';
     renderAspect();layout();renderAll();
     toast(`Pronto: ${D.scenes.length} cenas${D.bpm?' · '+D.bpm+' BPM':''}. Aperte <kbd>Espaço</kbd> para ver.`,3500);tourEvent('project');
@@ -1089,7 +1154,7 @@ function seek(t){if(!P||P.live)return;const was=UI.playing;pause();UI.t=Math.max
 function setPlayIcon(){$('#bPlay').innerHTML=UI.playing?ICON.pause:ICON.play;}
 setPlayIcon();
 
-function renderAt(t,c2,w,h,scale){eng.setSize(w*scale,h*scale);const fs=P.dir.state(t,{pool});eng.render(fs);composeFrame(c2,glc,w,h,P.live?t-LIVE.textT0:t,P.D);return fs;}
+function renderAt(t,c2,w,h,scale){eng.setSize(w*scale,h*scale);eng.espera=!!EX.busy;const fs=P.dir.state(t,{pool});eng.render(fs);composeFrame(c2,glc,w,h,P.live?t-LIVE.textT0:t,P.D);return fs;}
 const QA={};let lastFrame=performance.now(),fpsN=0,fpsT=performance.now(),lastPausedDraw=0,lastSecShown=-1;
 function loop(now){requestAnimationFrame(loop);if(!P||EX.busy||UI.thumbing)return;
   const dt=(now-lastFrame)/1000;lastFrame=now;
@@ -1348,7 +1413,7 @@ async function exportHTML(){
     presets:PRESETS,images:imgs,imgAspects:asp,imgNames:pool.map(it=>it.name),aspect:aspectWH(),cenas:Object.values(CENAS).map(c=>({id:c.id,code:c.code})),trans:Object.values(TRANS).map(c=>({id:c.id,code:c.code}))};
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const title=esc((D.settings.artist?D.settings.artist+' — ':'')+(D.settings.title||P.name));
-  const shaders=['vs','cenaPrelude','transPrelude','transBuiltin','fsSource','fsFx','fsPost'].map(id=>document.getElementById(id).outerHTML).join('\n');
+  const shaders=['vs','camadas','cenaPrelude','transPrelude','transBuiltin','fsSource','fsFx','fsPost'].map(id=>document.getElementById(id).outerHTML).join('\n');
   const html=`<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;color:#e4f1ec}
@@ -1546,7 +1611,7 @@ function newLiveProject(){
   const fr=100,N=3600*fr,mk=()=>new Float32Array(N),old=P&&P.D.settings;
   const D={live:true,dur:3600,fr,env:{kick:mk(),bass:mk(),mid:mk(),pres:mk(),air:mk()},bpm:LIVE.bpm,off:0,barLen:240/LIVE.bpm,sec:[0],peaks:new Float32Array(4)};
   D.settings={title:old&&!P.live?'':(old?old.title:''),artist:old?old.artist:'',textMode:'intro',fadeIO:false,intensity:old?old.intensity:1,progress:false,
-    aspect:old?old.aspect:'16:9',style:$('#style').value||'misto',seed:1,pal:-1};
+    aspect:old?old.aspect:'16:9',style:$('#style').value||'misto',seed:1,pal:-1,nivel:UI.nivel};
   LIVE.R=rng((Date.now()&0xffffff)+1);D.scenes=[{t0:0,t1:D.dur,preset:pickFor(D.settings.style,0,LIVE.R,-1),pal:-1,k:1,trans:'corte',img:0,sec:0}];
   if(UI.playing)pause();P={name:'ao vivo',live:true,buf:null,D,dir:createDirector(D)};UI.sel=0;UI.t=0;UI.undo=[];
   Object.assign(LIVE,{t0:performance.now(),textT0:0,lastI:-1,bar:-1,cur:0,cand:0,candN:0,hadDrop:false,sceneBar:0,kicks:[],fullK:[],highs:[],kickT:-9});
@@ -1703,7 +1768,7 @@ const FXDEF=[['kale','Caleidoscópio',0,16,1],['warp','Derreter',0,0.05,0.001],[
   ['fbRot','Giro do rastro',-0.03,0.03,0.001],['split','RGB separado',0,0.04,0.001],['blocks','Blocos',0,1,0.02],['sort','Pixel sort',0,1,0.02],
   ['scan','Linhas de TV',0,0.8,0.02],['static','Chuvisco',0,0.6,0.01],['mosh','Datamosh',0,1,0.02],['hueSpin','Girar cores',0,2,0.02]];
 const BANDNM={none:'fixo',kick:'kick',bass:'grave',mid:'médio',pres:'presença',air:'agudo'};
-const SRCNM={rosto:'Rosto',mariposa:'Mariposa',aguaviva:'Água-viva',amanita:'Amanita',olho:'Olho',texto:'Texto (título)',pool:'Minhas imagens'};
+const SRCNM={mariposa:'Mariposa',aguaviva:'Água-viva',amanita:'Amanita',olho:'Olho',texto:'Texto (título)',pool:'Minhas imagens'};
 const ED={i:-1};
 function userPresets(){return PRESETS.filter(p=>p.fam==='Meus'&&!p.draft);}
 function saveUserPresets(){try{localStorage.setItem('alienstudio06:presets',JSON.stringify(userPresets().map(p=>{const c=Object.assign({},p);delete c.draft;return c;})));}catch(e){}}
@@ -1818,11 +1883,20 @@ async function loadFolders(){
 function toggleFull(force){const on=force!=null?force:!document.body.classList.contains('full');
   if(on&&!P)newLiveProject();
   document.body.classList.toggle('full',on);
-  if(on){if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});if(P&&!P.live&&!UI.playing)play();toast('Tela cheia · <kbd>N</kbd> próximo visual · <kbd>F</kbd> ou <kbd>Esc</kbd> sai',2500);}
+  if(on){if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});if(P&&!P.live&&!UI.playing)play();toast('Tela cheia · <kbd>N</kbd> próximo · <kbd>M</kbd> mandala · <kbd>1</kbd>–<kbd>5</kbd> complexidade · <kbd>F</kbd> ou <kbd>Esc</kbd> sai',2500);}
   else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   requestAnimationFrame(()=>layout());idleUi();}
 function nextVisual(){if(!P)return;if(P.live){liveNewScene(true);return;}const sc=P.D.scenes[UI.sel=Math.max(0,P.D.scenes.indexOf(P.dir.sceneAt(UI.t)))];
   sc.preset=pickFor(P.D.settings.style,sc.sec,Math.random,sc.preset);renderAll();save();}
+// complexidade (1 a 5) e atalho das mandalas
+function mostraNivel(n){$('#nivel').value=n;$('#fuNivel').textContent='✦ '+NIVEIS[n-1];}
+function mudaNivel(n){UI.nivel=n;localStorage.setItem('alienstudio06:nivel',n);mostraNivel(n);if(P){P.D.settings.nivel=n;save();}toast(`Complexidade ${n} de 5 · <b>${NIVEIS[n-1]}</b>`,1600);}
+NIVEIS.forEach((x,i)=>$('#nivel').add(new Option('✦ '+x,i+1)));mostraNivel(UI.nivel);
+$('#nivel').onchange=e=>{mudaNivel(+e.target.value);e.target.blur();};$('#fuNivel').onclick=()=>mudaNivel((P?P.D.settings.nivel:UI.nivel)%5+1);
+function irMandala(){if(!P)newLiveProject();
+  if(P.live){if([...$('#style').options].some(o=>o.value==='mandala'))$('#style').value=P.D.settings.style='mandala';liveNewScene(true);return;}
+  const S=P.D.scenes,i=Math.max(0,S.indexOf(P.dir.sceneAt(UI.t)));pushUndo();UI.sel=i;S[i].preset=pickFor('mandala',S[i].sec,Math.random,S[i].preset);renderAll();save();}
+$('#bMandala').onclick=$('#fuMandala').onclick=irMandala;
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('full')){document.body.classList.remove('full');layout();}});
 let idleT=0;function idleUi(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add('idle'),2200);}
 addEventListener('mousemove',idleUi);
@@ -1835,7 +1909,7 @@ addEventListener('drop',async e=>{e.preventDefault();$('#bigDrop').classList.rem
   const song=fs.find(f=>f.type.startsWith('audio')||/\.(mp3|wav|flac|ogg|m4a|aac)$/i.test(f.name));if(song)await loadSong(song);
   const media=fs.filter(f=>/^(image|video)\//.test(f.type));if(media.length)addMedia(media);
   for(const f of fs.filter(f=>/\.json$/i.test(f.name))){try{const a=JSON.parse(await f.text()),l=Array.isArray(a)?a:[a];const first=PRESETS.length;PRESETS.push(...l);makeThumbs(l.map((x,i)=>first+i));}catch(err){toast('JSON inválido');}}});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if((e.key==='f'||e.key==='F')&&$('#modal').classList.contains('hidden')){toggleFull();return;}if(!P)return;if(!$('#modal').classList.contains('hidden')){if(e.key==='Escape')$('#exClose').click();return;}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if((e.key==='f'||e.key==='F')&&$('#modal').classList.contains('hidden')){toggleFull();return;}if($('#modal').classList.contains('hidden')&&!e.ctrlKey&&!e.altKey&&!e.metaKey){if(/^[1-5]$/.test(e.key)){mudaNivel(+e.key);return;}if(e.key==='m'||e.key==='M'){irMandala();return;}}if(!P)return;if(!$('#modal').classList.contains('hidden')){if(e.key==='Escape')$('#exClose').click();return;}
   if(P.live){const k=e.key.toLowerCase();if(k==='n'||k==='v')liveNewScene(true);else if(k==='t')tap();else if(k==='e'||k==='r')liveRecToggle();else if(k==='p')toggleEditor();return;}
   if(e.code==='Space'){e.preventDefault();UI.playing?pause():play();}
   else if(e.key==='p'||e.key==='P')toggleEditor();
