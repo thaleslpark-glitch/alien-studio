@@ -15,6 +15,7 @@ function controleDaAba(cmd, valor) {
   const seg = s => { const p = String(s || '').replace('-', '').split(':').map(Number); return p.length > 1 && p.every(Number.isFinite) ? p.reduce((a, b) => a * 60 + b, 0) : 0; };
   const tocando = () => {
     if (h === 'soundcloud.com') { const b = $('.playControl'); return !!b && b.classList.contains('playing'); }
+    if (h === 'www.deezer.com' && $(B.play)) return !!$('[data-testid="play_button_pause"]');
     if (m) return !m.paused;
     return !!ms && ms.playbackState === 'playing';
   };

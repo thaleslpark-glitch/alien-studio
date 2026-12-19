@@ -3,7 +3,7 @@
   "short_name": "alien·studio",
   "description": "Visualizer psicodélico que reage à música",
   "lang": "pt-BR",
-  "id": "./",
+  "id": "/alien-studio/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
